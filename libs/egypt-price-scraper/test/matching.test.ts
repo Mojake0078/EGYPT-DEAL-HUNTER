@@ -109,3 +109,19 @@ test('a capacity in the query is that capacity: a 42L oven is not the 20L one', 
   // A model code glued to its letters still matches its spaced form.
   assert.ok(titleMatches('BHS378 Hair Straightener', 'BHS 378'))
 })
+
+test('a decimal size is one number: 1.89L is not the 1L asked for', () => {
+  // Splitting at the dot used to leave a bare "1", so any decimal size answered "1L".
+  assert.equal(titleMatches('Clorox Liquid Bleach 1.89L', 'Clorox bleach 1L'), false)
+  assert.equal(titleMatches('Clorox Liquid Bleach 1.89 L', 'Clorox bleach 1L'), false)
+  assert.ok(titleMatches('Clorox Bleach 1L Original', 'Clorox bleach 1L'))
+  assert.ok(titleMatches('Persil Powder 4.5kg', 'Persil powder 4.5kg'))
+  assert.equal(titleMatches('Persil Powder 4.5kg', 'Persil powder 4kg'), false)
+})
+
+test('a multi-pack is not the single item', () => {
+  assert.equal(titleMatches('Juhayna Full Cream Milk - 1L (Pack of 6)', 'Juhayna milk 1L'), false)
+  assert.equal(titleMatches('Clorox Ultimate Laundry Care Trio (Liquid Bleach 1L + Colors Floral 1L', 'Clorox bleach 1L'), false)
+  assert.equal(titleMatches('Persil Powder 4.5kg', 'Persil powder 4.5kg'), true)
+  assert.ok(titleMatches('Juhayna Full Cream Milk 1L', 'Juhayna milk 1L'))
+})

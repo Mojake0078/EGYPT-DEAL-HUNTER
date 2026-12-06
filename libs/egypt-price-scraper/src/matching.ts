@@ -73,7 +73,11 @@ export function latinQuery(query: string): string | null {
 
 /** Words of a query or title, lowercased, with Arabic folded and known Arabic words translated. */
 const words = (s: string) => s.toLowerCase()
-  .split(/[^\p{L}\p{N}]+/u)
+  // A decimal size stays one number: splitting "1.89L" at the dot would leave a bare
+  // "1" that answers a query for "1L", and a 1.89 litre bottle would pass for a litre.
+  .replace(/(\d)[.\u066B](\d)/g, '$1\u0001$2')
+  .split(/[^\p{L}\p{N}\u0001]+/u)
+  .map(w => w.replace(/\u0001/g, '.'))
   .filter(Boolean)
   .map(w => /[\u0600-\u06FF]/.test(w) ? (AR_ALIASES[foldArabic(w)] ?? foldArabic(w)) : w)
   // "8kg" and "8كجم" are a quantity and its unit, the same as "8 kg": split them
@@ -200,6 +204,15 @@ export function titleMatches(title: string, query: string): boolean {
     if (toks.includes(v)) continue
     const re = new RegExp(`\\b(?:${loose(last)}|${loose(lastJoined)})\\s*${v}\\b(?!-)`)
     if (re.test(raw)) return false
+  }
+
+  // A multi-pack is not the single item: "Pack of 6" milk at 535 is not a litre of milk,
+  // and a "Trio" of bleach is not one bottle. Only when the query asks for one unit.
+  const asksOne = toks.some(t => UNIT.has(t)) && !/\b(?:pack|packs|multipack)\b/i.test(query)
+  if (asksOne) {
+    const multi = rawLower.match(/\bpack of\s*(\d+)|\b(\d+)\s*(?:pcs|pieces|pack|count|bottles|units)\b|\b(\d+)\s*[x×]\s*\d+(?![\d])(?!\s*(?:cm|mm|m\b|inch|"))|\b(?:trio|twin|duo|double pack|bundle|multipack)\b/)
+    const n = multi ? Number(multi[1] ?? multi[2] ?? multi[3] ?? 2) : 0
+    if (multi && (n > 1 || /trio|twin|duo|double pack|bundle|multipack/.test(multi[0]))) return false
   }
 
   return !isAccessory(title, toks)
