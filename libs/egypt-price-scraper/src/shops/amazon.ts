@@ -1,10 +1,25 @@
 import { parseNumber, stripTags } from '../net.js'
-import type { Listing, ShopDef } from '../types.js'
+import type { Listing, ListingStock, ShopDef } from '../types.js'
 
 export const amazonSearchUrl = (q: string) => `https://www.amazon.eg/s?k=${encodeURIComponent(q)}&language=en_AE`
 
 /** Headings between results ("More results"), not part of a product's name. */
 const AMAZON_SECTION = /^(more results|results|related searches|sponsored|need help\?|editorial recommendations)$/i
+
+/**
+ * Availability from one search result. Amazon states it only sometimes: a buy-box
+ * price means it is selling the item now, "Only 2 left in stock - order soon." says
+ * so outright, and "No featured offers available" means there is no offer to buy.
+ * The "400+ bought in past month" line is a sales count, never a stock signal.
+ */
+function amazonStock(block: string): ListingStock {
+  if (/No featured offers available|Currently unavailable|Temporarily out of stock/i.test(block)) {
+    return 'out_of_stock'
+  }
+  if (/Only \d+ left in stock|In Stock/i.test(block)) return 'in_stock'
+  if (/a-price-whole"/.test(block)) return 'in_stock'
+  return null
+}
 
 /** Amazon.eg search page → listings (price, stars, rating count, "bought in past month"). */
 export function parseAmazonSearch(html: string): Listing[] {
@@ -29,6 +44,7 @@ export function parseAmazonSearch(html: string): Listing[] {
       rating: parseNumber(block.match(/([\d.]+) out of 5 stars/)?.[1]),
       ratingCount: parseNumber(block.match(/aria-label="([\d,.K]+) ratings?"/)?.[1]),
       sold: block.match(/([\dK+,]+\+? bought in past month)/)?.[1] ?? null,
+      stock: amazonStock(block),
       image: block.match(/<img[^>]+class="s-image"[^>]+src="([^"]+)"/)?.[1] ?? null,
     })
   }

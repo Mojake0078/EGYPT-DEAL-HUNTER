@@ -1,3 +1,9 @@
+/**
+ * Stock state a shop's own page states for this offer. `null` (or absent) means
+ * the page gave no usable signal, which is reported as unknown, never as available.
+ */
+export type ListingStock = 'in_stock' | 'out_of_stock' | null
+
 /** One product offer found at one shop. Prices are in EGP. */
 export interface Listing {
   /** Shop id (registry slug): "amazon", "btech", "noon", … */
@@ -14,6 +20,12 @@ export interface Listing {
   ratingCount: number | null
   /** Stock or sales note: "Out of stock", "Only 2 left in stock", "1K+ bought in past month". */
   sold: string | null
+  /**
+   * Availability read from the shop's own markup (a buy box, a buyable flag, an
+   * out-of-stock marker). `sold` alone is not a stock signal: it also carries
+   * sales counts. Absent on parsers that have no availability markup to read.
+   */
+  stock?: ListingStock
   image: string | null
   /** "pricena" when the offer came from eg.pricena.com rather than the shop itself. */
   via?: 'direct' | 'pricena'

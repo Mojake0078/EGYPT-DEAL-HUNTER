@@ -1,5 +1,5 @@
 import { blockAware } from '../net.js'
-import type { Listing, ShopDef } from '../types.js'
+import type { Listing, ListingStock, ShopDef } from '../types.js'
 
 const base = 'https://www.jumia.com.eg'
 const ent = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -14,11 +14,18 @@ export function parseJumiaSearch(html: string): Listing[] {
     const price = Number((card.match(/<div class="prc[^"]*">\s*EGP\s*([\d,.]+)/)?.[1] ?? '').replace(/,/g, ''))
     const rating = Number(card.match(/class="stars _s">([\d.]+) out of 5/)?.[1])
     const n = Number(card.match(/class="rev">\((\d+)\)/)?.[1])
+    // An `oos` card is out of stock; a card with an add-to-cart button is buyable.
+    const stock: ListingStock = /class="[^"]*\boos\b/.test(card)
+      ? 'out_of_stock'
+      : /class="atc"/.test(card)
+        ? 'in_stock'
+        : null
     out.push({
       source: 'jumia', store: 'Jumia', title: ent(title).trim(), url: `${base}${href}`, storeSearchUrl: null,
       price: price > 0 ? price : null,
       rating: rating > 0 && n ? rating : null, ratingCount: n || null,
       sold: /class="[^"]*\boos\b|Out of stock/i.test(card) ? 'Out of stock' : null,
+      stock,
       image: card.match(/<img[^>]*data-src="(https:\/\/[^"]+)"/)?.[1] ?? null,
     })
     if (out.length >= 30) break

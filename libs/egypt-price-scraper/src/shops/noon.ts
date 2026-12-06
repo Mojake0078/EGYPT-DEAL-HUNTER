@@ -1,4 +1,4 @@
-import type { Listing } from '../types.js'
+import type { Listing, ListingStock } from '../types.js'
 import type { ShopDef } from '../types.js'
 
 const base = 'https://www.noon.com'
@@ -12,6 +12,24 @@ const count = (s: string | undefined) => {
 }
 
 /**
+ * Noon renders each box from a product payload that also carries the buyable flag:
+ * `is_buyable:!0` (buyable) or `is_buyable:!1` (not), followed by that product's
+ * `pdp_url`. Map the product path to the flag so a box can be told apart from an
+ * unavailable one. Noon does not print "in stock" anywhere, and a box without a
+ * nudge or a flag is unknown rather than assumed available.
+ */
+function buyableByPath(html: string): Map<string, boolean> {
+  const out = new Map<string, boolean>()
+  for (const m of html.matchAll(/is_buyable:(!0|!1)/g)) {
+    const pdp = html.slice(m.index, m.index + 4000).match(/pdp_url:"([^"]+)"/)?.[1]
+    if (!pdp) continue
+    const path = pdp.split('?')[0].replace(/^\/egypt-en/, '')
+    if (!out.has(path)) out.set(path, m[1] === '!0')
+  }
+  return out
+}
+
+/**
  * Noon's search page (server-rendered since autumn 2026; it used to need a real
  * browser). Each product box: link, data-qa product name, rating and count,
  * selling price, first image. Class names are hashed, so only their stems are matched.
@@ -19,6 +37,7 @@ const count = (s: string | undefined) => {
 export function parseNoonSearch(html: string): Listing[] {
   const out: Listing[] = []
   const seen = new Set<string>()
+  const buyable = buyableByPath(html)
   for (const box of html.split('data-qa="plp-product-box"').slice(1)) {
     const href = box.match(/<a href="(\/egypt-en\/[^"]+\/p\/[^"]*)"/)?.[1]
     const title = box.match(/data-qa="plp-product-box-name"[^>]*title="([^"]+)"/)?.[1]
@@ -29,11 +48,15 @@ export function parseNoonSearch(html: string): Listing[] {
     const price = Number((box.match(/_amount_[a-z0-9_]+">([\d,.]+)</)?.[1] ?? '').replace(/,/g, ''))
     const rating = Number(box.match(/_textCtr_[a-z0-9_]+">([\d.]+)</)?.[1])
     const n = count(box.match(/_countCtr_[a-z0-9_]+">[\s\S]*?<span>([\d.,]+[kK]?)<\/span>/)?.[1])
+    const sold = /out of stock/i.test(box.slice(0, 6000)) ? 'Out of stock' : null
+    const flag = buyable.get(ent(href).replace(/\?.*$/, '').replace(/^\/egypt-en/, ''))
+    const stock: ListingStock = sold ? 'out_of_stock' : flag === undefined ? null : flag ? 'in_stock' : 'out_of_stock'
     out.push({
       source: 'noon', store: 'Noon', title: ent(title).trim(), url, storeSearchUrl: null,
       price: price > 0 ? price : null,
       rating: rating > 0 && rating <= 5 && n ? rating : null, ratingCount: rating > 0 ? n : null,
-      sold: /out of stock/i.test(box.slice(0, 6000)) ? 'Out of stock' : null,
+      sold,
+      stock,
       image: box.match(/<img class="_productImage_[^"]*"[^>]*src="([^"]+)"/)?.[1]?.replace(/&amp;/g, '&') ?? null,
     })
     if (out.length >= 30) break
