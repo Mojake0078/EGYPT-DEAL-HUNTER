@@ -1,0 +1,91 @@
+name: e2e proof
+
+# Temporary: brings the whole stack up on a runner and exercises it, so the
+# running product can be checked from outside a dev machine. Not part of CI.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare env (live scraper)
+        run: |
+          mkdir -p proof
+          cp .env.example .env
+          sed -i 's/^SCRAPER_MODE=.*/SCRAPER_MODE=live/' .env
+          sed -i 's/^DEMO_DATA=.*/DEMO_DATA=false/' .env
+          grep -E 'SCRAPER_MODE|DEMO_DATA' .env
+
+      - name: Bring the stack up
+        run: |
+          docker compose up -d --build --wait 2>&1 | tee proof/compose-up.log
+          docker compose ps | tee proof/compose-ps.log
+
+      - name: Health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/health/ready > proof/api-health.json; then echo "api ready"; break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8085/healthz | tee proof/web-health.txt
+          cat proof/api-health.json
+
+      - name: Add a watch and run a live check
+        run: |
+          set -x
+          curl -fsS -X POST http://localhost:8085/api/watches \
+            -H 'Content-Type: application/json' \
+            -d '{"query":"Samsung Galaxy A56","targetEgp":20000}' | tee proof/watch-created.json
+          id=$(jq -r .id proof/watch-created.json)
+          curl -fsS -X POST "http://localhost:8085/api/watches/$id/check" | tee proof/check-triggered.json
+          for i in $(seq 1 45); do
+            curl -fsS "http://localhost:8085/api/watches/$id/history" > proof/history.json || true
+            if [ "$(jq 'length' proof/history.json 2>/dev/null || echo 0)" -ge 1 ]; then echo "check stored"; break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8085/api/watches | tee proof/watches.json
+          jq '[.[] | {query, latest: (.latest | {healthy, lowest: (.lowest | {shop, priceEgp, stockStatus, url})})}]' proof/watches.json | tee proof/watches-summary.json
+
+      - name: Screenshots of the running UI
+        run: |
+          npm i -D playwright@1.49.1 --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          cat > proof-shots.mjs <<'JS'
+          import { chromium } from 'playwright'
+          const browser = await chromium.launch()
+          const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+          await page.goto('http://localhost:8085', { waitUntil: 'networkidle' })
+          await page.waitForTimeout(3000)
+          await page.screenshot({ path: 'proof/ui-home.png', fullPage: true })
+          await page.getByRole('button', { name: 'Check now' }).first().click().catch(() => {})
+          await page.waitForTimeout(12000)
+          await page.screenshot({ path: 'proof/ui-after-check.png', fullPage: true })
+          console.log('screenshots done')
+          await browser.close()
+          JS
+          node proof-shots.mjs
+
+      - name: Compose logs
+        if: always()
+        run: docker compose logs --no-color > proof/compose.log 2>&1 || true
+
+      - name: Upload proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-proof
+          path: proof/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v || true
