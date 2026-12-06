@@ -8,5 +8,6 @@ export const elnekhely: ShopDef = {
   searchUrl: q => journalSearchUrl(base, q),
   search: journalSearch({ id: 'elnekhely', name: 'Elnekhely Technology' }, base),
   datacenter: 'no',
+  needsBrowser: true,
   note: 'PC parts and gaming gear. OpenCart (Journal 3). Cloudflare challenges datacenter IPs.',
 }

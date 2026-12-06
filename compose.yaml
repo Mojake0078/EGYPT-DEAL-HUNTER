@@ -50,6 +50,32 @@ services:
         limits:
           memory: 384m
 
+  # A real browser for the shops that refuse a datacenter IP (Jumia, Carrefour, Pricena,
+  # Kanbkam, Labeb, EGPrices, Qarinto, ElBasket, أرخص فين). Only those shops use it.
+  browser-fetch:
+    build:
+      context: ./tools/browser-fetch
+    image: egypt-deal-hunter-browser-fetch
+    shm_size: 1gb
+    environment:
+      BROWSER_MAX_CONCURRENT: ${BROWSER_MAX_CONCURRENT:-3}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
   scraper:
     <<: *node-service
     build:
@@ -57,9 +83,12 @@ services:
       target: scraper
       args: { APP: scraper }
     image: egypt-deal-hunter-scraper
+    depends_on:
+      browser-fetch: { condition: service_started }
     environment:
       <<: *common-env
       SCRAPER_MODE: ${SCRAPER_MODE:-fake}
+      BROWSER_FETCH_URL: ${BROWSER_FETCH_URL:-http://browser-fetch:8080}
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3002/health/ready || exit 1']
       interval: 5s

@@ -81,6 +81,12 @@ export interface ShopDef {
   searchUrl(query: string): string
   /** Reads the shop's search results. Throws when it can't be reached (BlockedError when it refuses this IP). */
   search?(query: string, io: ShopIo): Promise<Listing[]>
+  /**
+   * The shop's page can only be read in a real browser (Cloudflare checks it from
+   * datacenter IPs). Its search is retried through the browser service when the
+   * direct read is refused, and only then: a shop without this flag never pays for one.
+   */
+  needsBrowser?: boolean
   /** Works from datacenter IPs (cloud VMs) as of the last check, or not. */
   datacenter?: 'yes' | 'no' | 'flaky'
   note?: string

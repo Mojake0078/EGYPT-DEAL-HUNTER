@@ -33,5 +33,6 @@ export const egyptlaptop: ShopDef = {
     return parseEgyptLaptopSearch(html)
   },
   datacenter: 'no',
+  needsBrowser: true,
   note: 'CS-Cart search page. Cloudflare challenges datacenter IPs.',
 }

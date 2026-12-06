@@ -1,0 +1,13 @@
+{
+  "name": "egypt-deal-hunter-browser-fetch",
+  "private": true,
+  "type": "module",
+  "description": "Headless Chromium over HTTP, for the shops that refuse a datacenter IP.",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}

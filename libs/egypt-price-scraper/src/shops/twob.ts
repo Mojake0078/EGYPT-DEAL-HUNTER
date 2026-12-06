@@ -37,5 +37,6 @@ export const twoB: ShopDef = {
   searchUrl: twoBSearchUrl,
   search: async (q, io) => parse2bSearch(await blockAware('2B', io.fetchText(twoBSearchUrl(q), 1))),
   datacenter: 'flaky',
+  needsBrowser: true,
   note: 'Magento search page. Cloudflare challenges datacenter IPs at times.',
 }

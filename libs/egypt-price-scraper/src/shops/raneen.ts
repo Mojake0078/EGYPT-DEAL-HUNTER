@@ -28,5 +28,6 @@ export const raneen: ShopDef = {
   searchUrl: q => `${base}/catalogsearch/result/?q=${encodeURIComponent(q)}`,
   search: async (q, io) => parseRaneenSearch(await io.fetchText(`${base}/vertex/search/query/?q=${encodeURIComponent(q)}`, 2)),
   datacenter: 'yes',
+  needsBrowser: true,
   note: 'Appliances, grooming, some electronics. Its Vertex search JSON.',
 }

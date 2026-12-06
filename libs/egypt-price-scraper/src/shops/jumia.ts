@@ -40,5 +40,6 @@ export const jumia: ShopDef = {
   // Cloudflare refuses datacenter IPs with 403: reported as "blocked".
   search: async (q, io) => parseJumiaSearch(await blockAware('Jumia', io.fetchText(`${base}/catalog/?q=${encodeURIComponent(q)}`, 1))),
   datacenter: 'no',
+  needsBrowser: true,
   note: 'Search page HTML, with ratings. Needs full browser headers.',
 }

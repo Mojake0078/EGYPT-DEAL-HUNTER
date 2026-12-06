@@ -1,5 +1,6 @@
 import { SHOPS, shopById } from './shops/index.js'
 import { BlockedError, blockAware, defaultIo } from './net.js'
+import { browserIo, browserConfigured, BrowserUnavailable } from './browser.js'
 import { pricenaSearchUrl, parsePricenaSearch, parsePricenaOffers } from './pricena.js'
 import { titleMatches, sameModel, latinQuery, filterListings } from './matching.js'
 import type { Listing, ShopIo, SourceOutcome } from './types.js'
@@ -67,12 +68,28 @@ export async function searchShop(id: string, query: string, opts: { io?: ShopIo;
   const shopQuery = latinQuery(query) ?? query
   const io = ioWithModel(opts.io ?? defaultIo)
   const timeout = opts.timeoutMs ?? DEFAULT_TIMEOUT
-  let ls = await withTimeout(shop.search(shopQuery, io), timeout)
+  const ask = async (q: string, seam: typeof io) => withTimeout(shop.search!(q, seam), timeout)
+  let ls: Listing[]
+  try {
+    ls = await ask(shopQuery, io)
+  } catch (e) {
+    // The shop refused this IP. A shop that declares `needsBrowser` is read again in
+    // a real browser; the browser service is never started for a shop that does not.
+    if (!(e instanceof BlockedError) || !shop.needsBrowser) throw e
+    try {
+      ls = await withTimeout(shop.search(shopQuery, browserIo), Math.max(timeout, 90_000))
+    } catch (be) {
+      // No browser in this deployment: the shop is still refusing this IP, and the
+      // report should say that rather than blaming the shop for a missing service.
+      if (be instanceof BrowserUnavailable) throw new BlockedError(shop.name, 'refuses this IP and no browser is available')
+      throw be
+    }
+  }
   // Some shops answer a brand ("ariel") and nothing for the full query ("Ariel 8kg").
   // Ask again with the first word and let the title matcher keep the product.
   const words = shopQuery.trim().split(/\s+/)
   if (!ls.length && words.length > 1 && words[0].length >= 3) {
-    const more = await withTimeout(shop.search(words[0], io), timeout).catch(() => [] as Listing[])
+    const more = await ask(words[0], io).catch(() => [] as Listing[])
     if (more.length) ls = more
   }
   return ls.map(l => ({ ...l, storeSearchUrl: l.storeSearchUrl ?? shop.searchUrl(shopQuery), via: 'direct' as const }))
@@ -109,8 +126,9 @@ export async function searchAll(query: string, opts: SearchOptions = {}): Promis
 
   const tasks: (() => Promise<Outcome>)[] = direct.map(s => () => settle(searchShop(s.id, query, { io, timeoutMs })))
   // Pricena sits behind Cloudflare: when it refuses this IP that is a block, not a defect.
+  // With a browser service configured it is read there, since Cloudflare never answers a datacenter IP.
   if (usePricena)
-    tasks.push(() => settle(blockAware('Pricena', withTimeout(searchPricena(query, { io, match }), timeoutMs))))
+    tasks.push(() => settle(blockAware('Pricena', withTimeout(searchPricena(query, { io: browserConfigured() ? browserIo : io, match }), Math.max(timeoutMs, browserConfigured() ? 90_000 : 0)))))
   const results = await pool(tasks, opts.concurrency ?? 6)
   const pricena: Outcome | null = usePricena ? results.pop()! : null
 
