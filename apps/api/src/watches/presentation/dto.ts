@@ -41,7 +41,7 @@ export interface WatchJson {
   active: boolean
   createdAt: string
   lastCheckedAt: string | null
-  latest: { observedAt: string; healthy: boolean; lowest: OfferJson | null } | null
+  latest: { observedAt: string; healthy: boolean; lowest: OfferJson | null; near: OfferJson | null } | null
   lowest30dEgp: number | null
 }
 
@@ -80,6 +80,7 @@ export function watchJson(view: WatchView): WatchJson {
           observedAt: view.latest.observedAt.toISOString(),
           healthy: view.latest.healthy,
           lowest: offerJson(view.latest.lowest),
+          near: offerJson(view.latest.near),
         }
       : null,
     lowest30dEgp: view.lowest30dPiastres === null ? null : piastresToEgp(view.lowest30dPiastres),

@@ -17,6 +17,7 @@ export function WatchCard({ watch, version, onChanged, onError }: Props) {
   // of the card going blank and looking like the price was never known.
   const [lastConfirmed, setLastConfirmed] = useState<{ offer: Offer; at: string } | null>(null)
   const lowest = watch.latest?.lowest ?? null
+  const near = watch.latest?.near ?? null
   const underTarget = lowest !== null && lowest.priceEgp <= watch.targetEgp
 
   useEffect(() => {
@@ -66,6 +67,15 @@ export function WatchCard({ watch, version, onChanged, onError }: Props) {
             <a className="card__offer" href={lowest.url} target="_blank" rel="noreferrer noopener">
               cheapest at {shopName(lowest.shop)} ↗
             </a>
+            {near && (
+              <span className="card__note">
+                cheaper near match:{' '}
+                <a href={near.url} target="_blank" rel="noreferrer noopener">
+                  {formatEgp(near.priceEgp)} at {shopName(near.shop)} ↗
+                </a>{' '}
+                ({near.title}) - not the product asked for
+              </span>
+            )}
           </>
         ) : lastConfirmed ? (
           <>

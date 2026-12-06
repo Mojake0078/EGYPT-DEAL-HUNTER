@@ -14,7 +14,7 @@ export interface Watch {
   active: boolean
   createdAt: string
   lastCheckedAt: string | null
-  latest: { observedAt: string; healthy: boolean; lowest: Offer | null } | null
+  latest: { observedAt: string; healthy: boolean; lowest: Offer | null; near: Offer | null } | null
   lowest30dEgp: number | null
 }
 export interface HistoryPoint {
