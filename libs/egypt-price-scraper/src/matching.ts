@@ -38,6 +38,17 @@ const foldArabic = (s: string) => s
 /** Units that turn the number before them into a quantity rather than a model number. */
 const UNIT = new Set(['kg', 'g', 'l', 'ml', 'cm', 'mm', 'tb', 'gb', 'mah', 'w', 'inch', 'pcs', 'pieces'])
 
+/** The spelled-out form of a unit, so "20 litres" is the "20L" a query asks for. */
+const UNIT_WORD: Record<string, string> = {
+  litre: 'l', litres: 'l', liter: 'l', liters: 'l',
+  kilogram: 'kg', kilograms: 'kg', kgs: 'kg',
+  gram: 'g', grams: 'g', gr: 'g',
+  millilitre: 'ml', millilitres: 'ml', milliliter: 'ml', milliliters: 'ml',
+  centimetre: 'cm', centimetres: 'cm', centimeter: 'cm', centimeters: 'cm',
+  millimetre: 'mm', millimetres: 'mm', millimeter: 'mm', millimeters: 'mm',
+  watt: 'w', watts: 'w', inches: 'inch',
+}
+
 /**
  * A query typed in Arabic, said with the words Egyptian shops use in their
  * English titles: "اريال 8 كجم" → "ariel 8 kg". Arabic words with no known
@@ -73,6 +84,7 @@ const words = (s: string) => s.toLowerCase()
     const unit = AR_ALIASES[foldArabic(m[2])] ?? foldArabic(m[2])
     return UNIT.has(unit) ? [m[1], unit] : [w]
   })
+  .map(w => UNIT_WORD[w] ?? w)
   .filter(Boolean)
 
 /** A listing sold for the product rather than the product itself. */
@@ -137,8 +149,12 @@ export function titleMatches(title: string, query: string): boolean {
   const tw = words(title)
   const joined = tw.join('')
   // Brands glued to the next word still count: "Philipsshaver 3000X".
+  // A bare number is the number itself, or one side of a size the title writes as a
+  // group: "105cm" is the 105 in "105x50 cm", and "20L" the 20 in "20 litres".
+  const rawLower = title.toLowerCase()
+  const hasNumber = (t: string) => tw.includes(t) || new RegExp(`(?:^|[^\\d.,])${t}(?![\\d])[\\s-]*(?:[x×*]|cm|mm|kg|g\\b|l\\b|ml|w\\b|inch|litre|liter)`).test(rawLower)
   const has = (t: string) => /^\d+$/.test(t)
-    ? tw.includes(t)
+    ? hasNumber(t)
     : tw.includes(t) || (/\d/.test(t) && joined.includes(t)) || (t.length >= 4 && !/\d/.test(t) && tw.some(w => w.startsWith(t)))
   // Joining neighbours lets "fit 4" match "FIT4" and "bhs 378" match "BHS378".
   for (let i = 0; i < toks.length; i++) {
@@ -146,7 +162,9 @@ export function titleMatches(title: string, query: string): boolean {
     const pair = i + 1 < toks.length ? toks[i] + toks[i + 1] : null
     const prev = i > 0 ? toks[i - 1] + toks[i] : null
     if ((pair && tw.includes(pair)) || (prev && tw.includes(prev))) continue
-    if (/\d/.test(toks[i]) && joined.includes(toks[i])) continue
+    // A code glued to its letters ("bhs378") still counts, but a bare number must be
+    // the number itself: "20L" is not the "42L" microwave whose wattage reads 1200.
+    if (/\d/.test(toks[i]) && !/^\d+$/.test(toks[i]) && joined.includes(toks[i])) continue
     return false
   }
 

@@ -98,3 +98,14 @@ test('an Arabic query goes to the shops in the words their titles use', () => {
   assert.equal(latinQuery('أريال ٨ كجم'), 'ariel 8 kg')
   assert.equal(latinQuery('Ariel 8kg'), null)
 })
+
+test('a capacity in the query is that capacity: a 42L oven is not the 20L one', () => {
+  // The wattage 1200 used to satisfy the bare "20" by substring, so a 42L oven
+  // passed for a 20L query and could win the headline on price.
+  assert.equal(titleMatches('LG Smart Inverter Microwave Oven with Grill, 42L, 1200W', 'LG microwave 20L'), false)
+  assert.equal(titleMatches('LG Microwave With Grill MH8265DIS 42L 1200W', 'LG microwave 20L'), false)
+  assert.ok(titleMatches('LG NeoChef Microwave Oven 20L', 'LG microwave 20L'))
+  assert.ok(titleMatches('LG Microwave Oven, 20 litres, 700W', 'LG microwave 20L'))
+  // A model code glued to its letters still matches its spaced form.
+  assert.ok(titleMatches('BHS378 Hair Straightener', 'BHS 378'))
+})
