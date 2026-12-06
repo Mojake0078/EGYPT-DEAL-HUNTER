@@ -1,5 +1,6 @@
 import { Console } from 'node:console'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { setTimeout as sleep } from 'node:timers/promises'
 import process from 'node:process'
 import { sameModel, searchAll, stockStatusOf } from '../libs/egypt-price-scraper/dist/index.js'
 
@@ -94,6 +95,13 @@ async function main() {
     throw new Error('DEAL_RADAR_QUERY_LIMIT must be a positive integer')
   }
 
+  // Noon starts answering 403 to rapid repeated searches and Amazon.eg 503, so queries
+  // are spaced out. Politeness first: a slow scan that returns data beats a fast one that is blocked.
+  const pauseMs = Number(process.env.DEAL_RADAR_QUERY_PAUSE_MS ?? 4000)
+  if (!Number.isInteger(pauseMs) || pauseMs < 0) {
+    throw new Error('DEAL_RADAR_QUERY_PAUSE_MS must be a non-negative integer')
+  }
+
   const queries = SEED_QUERIES.slice(0, requestedLimit)
   const observedAt = new Date().toISOString()
   const startedAt = observedAt
@@ -102,7 +110,8 @@ async function main() {
 
   logger.log(`Deal Radar one-shot scan: ${queries.length} queries across ${SHOPS.join(', ')}`)
 
-  for (const query of queries) {
+  for (const [index, query] of queries.entries()) {
+    if (index > 0 && pauseMs > 0) await sleep(pauseMs)
     logger.log(`\nSearching: ${query}`)
     try {
       const result = await searchAll(query, {
@@ -173,6 +182,7 @@ async function main() {
     completedAt,
     shops: SHOPS,
     queries,
+    queryPauseMs: pauseMs,
     uniqueListings: rows.length,
     shopHealth,
     sourceRuns,
