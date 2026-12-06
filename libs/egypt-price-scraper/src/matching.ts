@@ -35,6 +35,9 @@ const foldArabic = (s: string) => s
   .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
   .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
 
+/** Second-hand stock, which is a different product from the new one at a different price. */
+const REFURB = /\b(?:refurbished|renewed|used|open[ -]box|pre-?owned|restored)\b/i
+
 /** Units that turn the number before them into a quantity rather than a model number. */
 const UNIT = new Set(['kg', 'g', 'l', 'ml', 'cm', 'mm', 'tb', 'gb', 'mah', 'w', 'inch', 'pcs', 'pieces'])
 
@@ -205,6 +208,10 @@ export function titleMatches(title: string, query: string): boolean {
     const re = new RegExp(`\\b(?:${loose(last)}|${loose(lastJoined)})\\s*${v}\\b(?!-)`)
     if (re.test(raw)) return false
   }
+
+  // A refurbished, renewed or used unit is not the new product, and its price is not
+  // the price of the new one. Only when the query asks for it.
+  if (REFURB.test(title) && !REFURB.test(query)) return false
 
   // A multi-pack is not the single item: "Pack of 6" milk at 535 is not a litre of milk,
   // and a "Trio" of bleach is not one bottle. Only when the query asks for one unit.

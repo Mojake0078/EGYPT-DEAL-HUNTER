@@ -125,3 +125,10 @@ test('a multi-pack is not the single item', () => {
   assert.equal(titleMatches('Persil Powder 4.5kg', 'Persil powder 4.5kg'), true)
   assert.ok(titleMatches('Juhayna Full Cream Milk 1L', 'Juhayna milk 1L'))
 })
+
+test('a refurbished unit is not the new product', () => {
+  assert.equal(titleMatches('Apple Refurbished iPhone 16 128GB Ultramarine 5G', 'iPhone 16 128GB'), false)
+  assert.equal(titleMatches('Refurbished Apple iPhone 16 Single SIM, 128GB, 8GB RAM, 5G', 'iPhone 16 128GB'), false)
+  assert.ok(titleMatches('Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine', 'iPhone 16 128GB'))
+  assert.ok(titleMatches('Apple Refurbished iPhone 16 128GB', 'refurbished iPhone 16 128GB'))
+})
