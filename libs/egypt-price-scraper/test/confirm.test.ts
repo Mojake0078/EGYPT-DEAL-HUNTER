@@ -79,3 +79,26 @@ test('confirm: a page with no price is unconfirmed, never the search page number
   assert.equal(c.price, null)
   assert.match(c.why, /no price of its own/)
 })
+
+test('confirm: Amazon has no Product offer, so the buy box is its price block', () => {
+  const html = `<html><body>
+    <span id="productTitle"> Xiaomi Redmi Note 14 Pro 4G 256GB </span>
+    <div id="corePriceDisplay_desktop_feature_div"><span class="a-price"><span class="a-offscreen">EGP 14,249.00</span></span>
+      <span class="a-price a-text-price"><span class="a-offscreen">EGP 19,999.00</span></span></div>
+    <div id="availability"><span>In Stock</span></div>
+    <div id="buyTogether"><span class="a-offscreen">EGP 299.00</span></div>
+  </body></html>`
+  const p = productFromHtml(html)
+  assert.equal(p.price, 14249)
+  assert.equal(p.via, 'amazon-buy-box')
+  assert.equal(p.stock, 'in_stock')
+  assert.match(p.name ?? '', /Redmi Note 14 Pro/)
+})
+
+test('confirm: an Amazon page with no buy box has no price, and says out of stock', () => {
+  const html =
+    '<html><body><span id="productTitle">Ariel 8kg</span><div id="availability"><div>Currently unavailable.</div></div></body></html>'
+  const p = productFromHtml(html)
+  assert.equal(p.price, null)
+  assert.equal(p.stock, 'out_of_stock')
+})

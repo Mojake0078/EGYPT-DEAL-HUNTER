@@ -22,8 +22,8 @@ export interface ProductPage {
   /** The product's name as the page states it, for checking it is the same product. */
   name: string | null
   stock: ListingStock
-  /** Which block the price came from: the page's Product offer, or its price meta. */
-  via: 'json-ld' | 'meta' | null
+  /** Which block the price came from: the page's Product offer, its price meta, or Amazon's buy box. */
+  via: 'json-ld' | 'meta' | 'amazon-buy-box' | null
 }
 
 const EMPTY: ProductPage = { price: null, currency: null, name: null, stock: null, via: null }
@@ -136,6 +136,45 @@ function metaPrice(html: string): { price: number; currency: string | null } | n
   return null
 }
 
+/**
+ * Amazon publishes no Product offer and no price meta, so its price block is the
+ * buy box: the first amount inside corePriceDisplay, which is the price the page
+ * asks you to pay for the item it is showing. Other a-offscreen amounts on the
+ * page are list prices, coupons and "buy together" items, which is why the block
+ * is read first and nothing outside it counts.
+ */
+export function amazonBuyBox(html: string): {
+  price: number | null
+  name: string | null
+  stock: ListingStock
+} {
+  const name =
+    /<span[^>]+id="productTitle"[^>]*>([\s\S]*?)<\/span>/i
+      .exec(html)?.[1]
+      ?.replace(/<[^>]+>/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim() ?? null
+  const at = html.search(/id="corePrice(?:Display_desktop|_desktop)?_feature_div"|id="corePriceDisplay/)
+  const block = at >= 0 ? html.slice(at, at + 6000) : ''
+  const shown =
+    /class="a-offscreen"[^>]*>\s*(?:EGP|E£|ج\.م)?\s*([\d,]+\.?\d*)/i.exec(block)?.[1] ??
+    /"priceAmount":\s*([\d.]+)/.exec(block)?.[1]
+  const price = num(shown)
+  const avail =
+    /id="availability"[^>]*>([\s\S]{0,300}?)<\/div>/i
+      .exec(html)?.[1]
+      ?.replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim() ?? ''
+  const stock: ListingStock = /unavailable|out of stock|currently unavailable/i.test(avail)
+    ? 'out_of_stock'
+    : /in stock|only \d+ left/i.test(avail)
+      ? 'in_stock'
+      : null
+  return { price: price == null ? null : Math.round(price * 100) / 100, name, stock }
+}
+
 /** Read the product's own price, name and stock off a product page's markup. */
 export function productFromHtml(html: string): ProductPage {
   const products = ldProducts(ldJsonBlocks(html))
@@ -161,6 +200,14 @@ export function productFromHtml(html: string): ProductPage {
       stock: null,
       via: 'meta',
     }
+  }
+  // Amazon publishes neither, so its price block is the buy box.
+  if (/id="productTitle"/.test(html) || /corePrice/i.test(html)) {
+    const amz = amazonBuyBox(html)
+    if (amz.price != null) {
+      return { price: amz.price, currency: 'EGP', name: amz.name, stock: amz.stock, via: 'amazon-buy-box' }
+    }
+    if (amz.name) return { ...EMPTY, name: amz.name, stock: amz.stock }
   }
   return { ...EMPTY, name: products.map((p) => str(p.name)).find(Boolean) ?? null }
 }
