@@ -132,3 +132,9 @@ test('a refurbished unit is not the new product', () => {
   assert.ok(titleMatches('Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine', 'iPhone 16 128GB'))
   assert.ok(titleMatches('Apple Refurbished iPhone 16 128GB', 'refurbished iPhone 16 128GB'))
 })
+
+test('Egyptian grocery titles write kilograms as 8K', () => {
+  assert.ok(titleMatches('Ariel Bukhoor Automatic Laundry Detergent - 8K', 'Ariel 8kg'))
+  assert.ok(titleMatches('Ariel Lavender Automatic Laundry Detergent - 8K', 'Ariel 8 kg'))
+  assert.equal(titleMatches('Ariel Downy Automatic Laundry Detergent - 2.5k', 'Ariel 8kg'), false)
+})

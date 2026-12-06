@@ -39,7 +39,7 @@ const foldArabic = (s: string) => s
 const REFURB = /\b(?:refurbished|renewed|used|open[ -]box|pre-?owned|restored)\b/i
 
 /** Units that turn the number before them into a quantity rather than a model number. */
-const UNIT = new Set(['kg', 'g', 'l', 'ml', 'cm', 'mm', 'tb', 'gb', 'mah', 'w', 'inch', 'pcs', 'pieces'])
+const UNIT = new Set(['kg', 'k', 'g', 'l', 'ml', 'cm', 'mm', 'tb', 'gb', 'mah', 'w', 'inch', 'pcs', 'pieces'])
 
 /** The spelled-out form of a unit, so "20 litres" is the "20L" a query asks for. */
 const UNIT_WORD: Record<string, string> = {
@@ -50,6 +50,8 @@ const UNIT_WORD: Record<string, string> = {
   centimetre: 'cm', centimetres: 'cm', centimeter: 'cm', centimeters: 'cm',
   millimetre: 'mm', millimetres: 'mm', millimeter: 'mm', millimeters: 'mm',
   watt: 'w', watts: 'w', inches: 'inch',
+  // Egyptian grocery titles write kilograms as "8K": "Ariel ... 8K" is the 8 kg pack.
+  k: 'kg',
 }
 
 /**
