@@ -1,7 +1,7 @@
 name: e2e proof
 
-# Temporary: brings the whole stack up on a runner and exercises it, so the
-# running product can be checked from outside a dev machine. Not part of CI.
+# Temporary: brings the whole stack up on a runner and exercises it with a real
+# product search, so the running product can be checked from outside a dev machine.
 
 on:
   workflow_dispatch:
@@ -38,23 +38,34 @@ jobs:
             sleep 2
           done
           curl -fsS http://localhost:8085/healthz | tee proof/web-health.txt
-          cat proof/api-health.json
 
-      - name: Add a watch and run a live check
+      - name: Ariel watches and live checks
         run: |
           set -x
-          curl -fsS -X POST http://localhost:8085/api/watches \
-            -H 'Content-Type: application/json' \
-            -d '{"query":"Samsung Galaxy A56","targetEgp":20000}' | tee proof/watch-created.json
-          id=$(jq -r .id proof/watch-created.json)
-          curl -fsS -X POST "http://localhost:8085/api/watches/$id/check" | tee proof/check-triggered.json
-          for i in $(seq 1 45); do
-            curl -fsS "http://localhost:8085/api/watches/$id/history" > proof/history.json || true
-            if [ "$(jq 'length' proof/history.json 2>/dev/null || echo 0)" -ge 1 ]; then echo "check stored"; break; fi
-            sleep 2
+          i=0
+          for q in "Ariel 8 كجم" "Ariel 8kg" "Ariel مسحوق غسيل 8 كجم"; do
+            i=$((i+1))
+            curl -fsS -X POST http://localhost:8085/api/watches \
+              -H 'Content-Type: application/json' \
+              --data "$(jq -nc --arg q "$q" '{query:$q, targetEgp:1500}')" \
+              | tee "proof/watch-$i.json"
+            id=$(jq -r .id "proof/watch-$i.json")
+            curl -fsS -X POST "http://localhost:8085/api/watches/$id/check" | tee "proof/check-$i.json"
+            sleep 3
           done
-          curl -fsS http://localhost:8085/api/watches | tee proof/watches.json
+          # Live scraping takes a while per query; give every check time to land.
+          for i in $(seq 1 60); do
+            sleep 5
+            curl -fsS http://localhost:8085/api/watches > proof/watches.json
+            n=$(jq '[.[] | select(.latest != null)] | length' proof/watches.json)
+            echo "watches with a latest observation: $n"
+            [ "$n" -ge 3 ] && break
+          done
           jq '[.[] | {query, latest: (.latest | {healthy, lowest: (.lowest | {shop, priceEgp, stockStatus, url})})}]' proof/watches.json | tee proof/watches-summary.json
+          for f in proof/watch-*.json; do
+            id=$(jq -r .id "$f")
+            curl -fsS "http://localhost:8085/api/watches/$id/history" > "proof/history-${id}.json" || true
+          done
 
       - name: Screenshots of the running UI
         run: |
@@ -63,33 +74,13 @@ jobs:
           cat > proof-shots.mjs <<'JS'
           import { chromium } from 'playwright'
           const browser = await chromium.launch()
-          const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+          const page = await browser.newPage({ viewport: { width: 1280, height: 1100 } })
           await page.goto('http://localhost:8085', { waitUntil: 'networkidle' })
-          await page.waitForTimeout(3000)
-          await page.screenshot({ path: 'proof/ui-home.png', fullPage: true })
-          await page.getByRole('button', { name: 'Check now' }).first().click().catch(() => {})
-          await page.waitForTimeout(12000)
-          await page.screenshot({ path: 'proof/ui-after-check.png', fullPage: true })
-          console.log('screenshots done')
+          await page.waitForTimeout(4000)
+          await page.screenshot({ path: 'proof/ui-ariel.png', fullPage: true })
           await browser.close()
           JS
           node proof-shots.mjs
-
-      - name: Force an empty check (scraper stopped)
-        run: |
-          docker compose stop scraper
-          cat > proof-shots-empty.mjs <<'JS'
-          import { chromium } from 'playwright'
-          const browser = await chromium.launch()
-          const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-          await page.goto('http://localhost:8085', { waitUntil: 'networkidle' })
-          await page.getByRole('button', { name: 'Check now' }).first().click().catch(() => {})
-          await page.waitForTimeout(75000)
-          await page.screenshot({ path: 'proof/ui-last-confirmed.png', fullPage: true })
-          await browser.close()
-          JS
-          node proof-shots-empty.mjs
-          curl -fsS http://localhost:8085/api/watches | jq '[.[] | {query, latest: (.latest | {healthy, lowest})}]' | tee proof/watches-after-empty.json
 
       - name: Compose logs
         if: always()
