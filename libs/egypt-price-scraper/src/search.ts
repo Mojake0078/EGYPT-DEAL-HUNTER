@@ -1,5 +1,5 @@
 import { SHOPS, shopById } from './shops/index.js'
-import { BlockedError, defaultIo } from './net.js'
+import { BlockedError, blockAware, defaultIo } from './net.js'
 import { pricenaSearchUrl, parsePricenaSearch, parsePricenaOffers } from './pricena.js'
 import { titleMatches, sameModel, filterListings } from './matching.js'
 import type { Listing, ShopIo, SourceOutcome } from './types.js'
@@ -96,7 +96,9 @@ export async function searchAll(query: string, opts: SearchOptions = {}): Promis
   const direct = selected.filter(s => s.search)
 
   const tasks: (() => Promise<Outcome>)[] = direct.map(s => () => settle(searchShop(s.id, query, { io, timeoutMs })))
-  if (usePricena) tasks.push(() => settle(withTimeout(searchPricena(query, { io, match }), timeoutMs)))
+  // Pricena sits behind Cloudflare: when it refuses this IP that is a block, not a defect.
+  if (usePricena)
+    tasks.push(() => settle(blockAware('Pricena', withTimeout(searchPricena(query, { io, match }), timeoutMs))))
   const results = await pool(tasks, opts.concurrency ?? 6)
   const pricena: Outcome | null = usePricena ? results.pop()! : null
 
@@ -129,7 +131,9 @@ export async function searchAll(query: string, opts: SearchOptions = {}): Promis
       : !pricena
         ? undefined
         : !pricena.ok
-          ? 'failed'
+          ? pricena.error instanceof BlockedError
+            ? 'blocked'
+            : 'failed'
           : fallbackMine.length ? 'found' : 'none'
     const via = mine.some(l => l.via !== 'pricena') ? 'direct' : 'pricena'
     if (mine.length) {
@@ -145,7 +149,11 @@ export async function searchAll(query: string, opts: SearchOptions = {}): Promis
     }
     if (!r) {
       // Pricena-only shop.
-      if (pricena && !pricena.ok) return { source: s.id, store: s.name, status: 'failed', via: 'pricena', count: 0, fallbackStatus, error: errText(pricena.error) }
+      if (pricena && !pricena.ok)
+        return {
+          source: s.id, store: s.name, status: pricena.error instanceof BlockedError ? 'blocked' : 'failed',
+          via: 'pricena', count: 0, fallbackStatus, error: errText(pricena.error),
+        }
       return { source: s.id, store: s.name, status: 'none', via: 'pricena', count: 0, fallbackStatus }
     }
     return { source: s.id, store: s.name, status: 'none', via: 'direct', count: 0, directStatus, fallbackStatus }

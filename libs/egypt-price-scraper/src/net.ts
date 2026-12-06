@@ -36,15 +36,15 @@ export const isBotChallenge = (html: string) => /bm-verify|triggerInterstitialCh
 /** Cloudflare's interstitial instead of the page. */
 export const isCloudflareChallenge = (html: string) => /<title>Just a moment|cf_chl_opt|challenge-form/.test(html)
 
-/** Turn a 403 or a Cloudflare challenge into a BlockedError. */
-export async function blockAware(shop: string, page: Promise<string>): Promise<string> {
-  let html: string
-  try { html = await page } catch (e) {
+/** Turn a 403 or a Cloudflare challenge into a BlockedError (for any fetched page, text or not). */
+export async function blockAware<T>(shop: string, page: Promise<T>): Promise<T> {
+  let out: T
+  try { out = await page } catch (e) {
     if (e instanceof HttpError && e.status === 403) throw new BlockedError(shop)
     throw e
   }
-  if (isCloudflareChallenge(html)) throw new BlockedError(shop, 'showed a Cloudflare check')
-  return html
+  if (typeof out === 'string' && isCloudflareChallenge(out)) throw new BlockedError(shop, 'showed a Cloudflare check')
+  return out
 }
 
 // Amazon challenges Node's own fetch (its TLS fingerprint) but not curl, so
