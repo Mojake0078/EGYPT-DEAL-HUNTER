@@ -5,6 +5,8 @@ name: e2e proof
 
 on:
   workflow_dispatch:
+  push:
+    branches: [proof/e2e-stack]
 
 permissions:
   contents: read
