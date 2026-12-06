@@ -36,6 +36,7 @@ export class RecordObservation {
         observedAt,
         offers: event.offers,
         shops: event.shops,
+        query: watch.query,
       })
       const history = await tx.observations.healthyLowsSince(
         watch.id,

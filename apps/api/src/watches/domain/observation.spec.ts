@@ -63,4 +63,41 @@ describe('Observation stock eligibility', () => {
 
     expect(observation.lowest).toBeNull()
   })
+
+  it('headlines the product asked for, not a cheaper near match', () => {
+    const observation = Observation.fromCheck({
+      id: 'o9',
+      watchId: 'w1',
+      checkId: 'c9',
+      observedAt: new Date('2026-01-01T00:00:00Z'),
+      query: 'Ariel 8kg',
+      offers: [
+        {
+          shop: 'noon',
+          title: 'Ariel Gel with Lavender Scent - 3.6L (Equivalent to 8kg Powder)',
+          pricePiastres: 42_500,
+          url: 'https://noon/gel',
+          inStock: true,
+          stockStatus: 'in_stock',
+        },
+        {
+          shop: 'amazon',
+          title: 'Ariel Automatic Detergent Powder Bukhoor 8 KG',
+          pricePiastres: 47_900,
+          url: 'https://amazon/powder',
+          inStock: true,
+          stockStatus: 'in_stock',
+        },
+      ],
+      shops: [
+        { shop: 'noon', status: 'found' },
+        { shop: 'amazon', status: 'found' },
+      ],
+    })
+    expect(observation.lowest?.shop).toBe('amazon')
+    expect(observation.lowest?.pricePiastres).toBe(47_900)
+    // The cheaper gel stays visible, clearly apart from the answer.
+    expect(observation.cheapestNear?.shop).toBe('noon')
+    expect(observation.cheapestNear?.pricePiastres).toBe(42_500)
+  })
 })

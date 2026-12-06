@@ -1,7 +1,7 @@
 import { SHOPS, shopById } from './shops/index.js'
 import { BlockedError, blockAware, defaultIo } from './net.js'
 import { pricenaSearchUrl, parsePricenaSearch, parsePricenaOffers } from './pricena.js'
-import { titleMatches, sameModel, filterListings } from './matching.js'
+import { titleMatches, sameModel, latinQuery, filterListings } from './matching.js'
 import type { Listing, ShopIo, SourceOutcome } from './types.js'
 
 export interface SearchOptions {
@@ -62,8 +62,20 @@ export async function searchShop(id: string, query: string, opts: { io?: ShopIo;
   const shop = shopById(id)
   if (!shop) throw new Error(`Unknown shop "${id}" (known: ${SHOPS.map(s => s.id).join(', ')})`)
   if (!shop.search) throw new Error(`${shop.name} has no direct reader (Pricena only)`)
-  const ls = await withTimeout(shop.search(query, ioWithModel(opts.io ?? defaultIo)), opts.timeoutMs ?? DEFAULT_TIMEOUT)
-  return ls.map(l => ({ ...l, storeSearchUrl: l.storeSearchUrl ?? shop.searchUrl(query), via: 'direct' as const }))
+  // Shops index Latin titles; an Arabic query goes to them in the words they use
+  // ("اريال 8 كجم" → "ariel 8 kg"), while the original query still decides what matches.
+  const shopQuery = latinQuery(query) ?? query
+  const io = ioWithModel(opts.io ?? defaultIo)
+  const timeout = opts.timeoutMs ?? DEFAULT_TIMEOUT
+  let ls = await withTimeout(shop.search(shopQuery, io), timeout)
+  // Some shops answer a brand ("ariel") and nothing for the full query ("Ariel 8kg").
+  // Ask again with the first word and let the title matcher keep the product.
+  const words = shopQuery.trim().split(/\s+/)
+  if (!ls.length && words.length > 1 && words[0].length >= 3) {
+    const more = await withTimeout(shop.search(words[0], io), timeout).catch(() => [] as Listing[])
+    if (more.length) ls = more
+  }
+  return ls.map(l => ({ ...l, storeSearchUrl: l.storeSearchUrl ?? shop.searchUrl(shopQuery), via: 'direct' as const }))
 }
 
 /** Offers for a query from Pricena's product pages (best-matching products only). */

@@ -10,7 +10,70 @@ const ACCESSORY = /\b(straps?|protector|film|charger|cable|case|cover|bumper|hol
 /** "with travel case", "aluminium alloy case", "extra fabric strap": part of the product, not sold for it. */
 const INCLUDED = /\b(with|extra|and|plus|included|includes|alloy|metal|aluminium|aluminum|titanium|leather|silicone)\b(\s+\S+){0,3}\s*$|\+\s*$/
 
-const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+/**
+ * Arabic words mapped to the words Egyptian shops use in Latin titles, so a
+ * query typed in Arabic ("اريال 8 كجم") matches "Ariel Automatic Powder … 8kg".
+ * Unknown Arabic words are kept (normalised), so Arabic titles still match
+ * Arabic queries word for word.
+ */
+const AR_ALIASES: Record<string, string> = {
+  'اريال': 'ariel', 'برسيل': 'persil', 'تايد': 'tide', 'اوكسى': 'oxi', 'كلوروكس': 'clorox',
+  'مسحوق': 'powder', 'غسيل': 'detergent', 'بودره': 'powder', 'سائل': 'liquid',
+  'اوتوماتيك': 'automatic', 'غساله': 'washing', 'منظف': 'cleaner',
+  'كجم': 'kg', 'كيلو': 'kg', 'كيلوجرام': 'kg', 'كيلوغرام': 'kg', 'جرام': 'g', 'جم': 'g',
+  'لتر': 'l', 'ليتر': 'l', 'مل': 'ml',
+  'لاب': 'laptop', 'توب': 'laptop', 'لابتوب': 'laptop', 'موبايل': 'mobile', 'هاتف': 'phone',
+  'شاشه': 'screen', 'ثلاجه': 'fridge', 'مروحه': 'fan', 'مكواه': 'iron',
+}
+const AR_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g
+/** Fold Arabic spelling differences: diacritics, alef/ya/ta-marbuta forms, Arabic-Indic digits. */
+const foldArabic = (s: string) => s
+  .replace(AR_MARKS, '')
+  .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+  .replace(/\u0649/g, '\u064A')
+  .replace(/\u0629/g, '\u0647')
+  .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+  .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+
+/** Units that turn the number before them into a quantity rather than a model number. */
+const UNIT = new Set(['kg', 'g', 'l', 'ml', 'cm', 'mm', 'tb', 'gb', 'mah', 'w', 'inch', 'pcs', 'pieces'])
+
+/**
+ * A query typed in Arabic, said with the words Egyptian shops use in their
+ * English titles: "اريال 8 كجم" → "ariel 8 kg". Arabic words with no known
+ * translation are dropped. Null when the query has no Arabic at all.
+ */
+export function latinQuery(query: string): string | null {
+  if (!/[\u0600-\u06FF]/.test(query)) return null
+  const out: string[] = []
+  for (const raw of query.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(foldArabic)) {
+    const digits = raw.match(/^(\d+(?:\.\d+)?)(.*)$/)
+    const word = digits && /[\u0600-\u06FF]/.test(digits[2]) ? digits[2] : raw
+    if (digits && word !== raw) out.push(digits[1])
+    if (/[\u0600-\u06FF]/.test(word)) {
+      const alias = AR_ALIASES[foldArabic(word)]
+      if (alias) out.push(alias)
+      continue
+    }
+    out.push(word)
+  }
+  return out.length ? out.join(' ') : null
+}
+
+/** Words of a query or title, lowercased, with Arabic folded and known Arabic words translated. */
+const words = (s: string) => s.toLowerCase()
+  .split(/[^\p{L}\p{N}]+/u)
+  .filter(Boolean)
+  .map(w => /[\u0600-\u06FF]/.test(w) ? (AR_ALIASES[foldArabic(w)] ?? foldArabic(w)) : w)
+  // "8kg" and "8كجم" are a quantity and its unit, the same as "8 kg": split them
+  // so a query written either way matches a title written the other way.
+  .flatMap(w => {
+    const m = w.match(/^(\d+(?:\.\d+)?)([a-z\u0600-\u06FF]+)$/)
+    if (!m) return [w]
+    const unit = AR_ALIASES[foldArabic(m[2])] ?? foldArabic(m[2])
+    return UNIT.has(unit) ? [m[1], unit] : [w]
+  })
+  .filter(Boolean)
 
 /** A listing sold for the product rather than the product itself. */
 export function isAccessory(title: string, toks: string[]): boolean {
@@ -95,6 +158,8 @@ export function titleMatches(title: string, query: string): boolean {
   const qw = words(query)
   for (let i = 1; i < qw.length; i++) {
     if (!/^\d+$/.test(qw[i])) continue
+    // "8 kg" is a quantity, not a model number: it need not sit next to its word.
+    if (UNIT.has(qw[i + 1] ?? '')) continue
     // One filler word may sit between: "Oraimo 4 Plus" ↔ "Oraimo Watch 4 Plus".
     const prevKept = [...qw.slice(0, i)].reverse().find(w => !STOP.has(w))
     const near = (w: string) => new RegExp(`\\b${escapeRe(w)}\\w*[\\s\\-_]{0,2}(?:(?:watch|smart|series|band)[\\s\\-_]{0,2})?${qw[i]}(?![\\da-z])`).test(raw0)

@@ -9,7 +9,7 @@ export interface WatchView {
   active: boolean
   createdAt: Date
   lastCheckedAt: Date | null
-  latest: { observedAt: Date; lowest: Offer | null; healthy: boolean } | null
+  latest: { observedAt: Date; lowest: Offer | null; near: Offer | null; healthy: boolean } | null
   lowest30dPiastres: number | null
 }
 
