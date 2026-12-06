@@ -52,7 +52,7 @@ export interface SourceOutcome {
   error?: string
 }
 
-export type ShopCategory = 'laptops' | 'phones' | 'appliances' | 'electronics' | 'furniture'
+export type ShopCategory = 'laptops' | 'phones' | 'appliances' | 'electronics' | 'furniture' | 'grocery'
 
 /**
  * direct: the shop's own search is read over plain HTTP.

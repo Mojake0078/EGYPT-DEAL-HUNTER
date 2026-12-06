@@ -65,7 +65,16 @@ export async function searchShop(id: string, query: string, opts: { io?: ShopIo;
   // Shops index Latin titles; an Arabic query goes to them in the words they use
   // ("اريال 8 كجم" → "ariel 8 kg"), while the original query still decides what matches.
   const shopQuery = latinQuery(query) ?? query
-  const ls = await withTimeout(shop.search(shopQuery, ioWithModel(opts.io ?? defaultIo)), opts.timeoutMs ?? DEFAULT_TIMEOUT)
+  const io = ioWithModel(opts.io ?? defaultIo)
+  const timeout = opts.timeoutMs ?? DEFAULT_TIMEOUT
+  let ls = await withTimeout(shop.search(shopQuery, io), timeout)
+  // Some shops answer a brand ("ariel") and nothing for the full query ("Ariel 8kg").
+  // Ask again with the first word and let the title matcher keep the product.
+  const words = shopQuery.trim().split(/\s+/)
+  if (!ls.length && words.length > 1 && words[0].length >= 3) {
+    const more = await withTimeout(shop.search(words[0], io), timeout).catch(() => [] as Listing[])
+    if (more.length) ls = more
+  }
   return ls.map(l => ({ ...l, storeSearchUrl: l.storeSearchUrl ?? shop.searchUrl(shopQuery), via: 'direct' as const }))
 }
 
