@@ -75,6 +75,22 @@ jobs:
           JS
           node proof-shots.mjs
 
+      - name: Force an empty check (scraper stopped)
+        run: |
+          docker compose stop scraper
+          cat > proof-shots-empty.mjs <<'JS'
+          import { chromium } from 'playwright'
+          const browser = await chromium.launch()
+          const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+          await page.goto('http://localhost:8085', { waitUntil: 'networkidle' })
+          await page.getByRole('button', { name: 'Check now' }).first().click().catch(() => {})
+          await page.waitForTimeout(20000)
+          await page.screenshot({ path: 'proof/ui-last-confirmed.png', fullPage: true })
+          await browser.close()
+          JS
+          node proof-shots-empty.mjs
+          curl -fsS http://localhost:8085/api/watches | jq '[.[] | {query, latest: (.latest | {healthy, lowest})}]' | tee proof/watches-after-empty.json
+
       - name: Compose logs
         if: always()
         run: docker compose logs --no-color > proof/compose.log 2>&1 || true
