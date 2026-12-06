@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { titleMatches, isAccessory, queryTokens, sameModel, filterListings, rankListings } from '../src/matching.js'
+import { titleMatches, isAccessory, queryTokens, sameModel, latinQuery, filterListings, rankListings } from '../src/matching.js'
 import type { Listing } from '../src/types.js'
 
 const L = (title: string, price: number | null, extra: Partial<Listing> = {}): Listing => ({
@@ -78,4 +78,23 @@ import { CASES, MORE_CASES } from './fixtures/matchingCases.js'
 
 test('titleMatches on real shop titles (regression corpus)', () => {
   for (const [q, title, want] of [...CASES, ...MORE_CASES]) assert.equal(titleMatches(title, q), want, `${q} | ${title}`)
+})
+
+test('an Arabic query matches the English and Arabic titles of the same product', () => {
+  const q = 'Ariel 8 كجم'
+  assert.ok(titleMatches('Ariel Automatic Laundry Detergent Powder with Touch of Downy Freshness - 8kg', q))
+  assert.ok(titleMatches('مسحوق غسيل أريال أوتوماتيك بلمسة انتعاش داوني - 8 كجم', q))
+  assert.ok(titleMatches('Ariel Automatic Detergent Powder Bukhoor 8 KG', q))
+  // Another brand, or the same brand in another size, is not the product.
+  assert.equal(titleMatches('Persil Automatic Powder Detergent 8KG', q), false)
+  assert.equal(titleMatches('Ariel Automatic Powder, Touch of Downy,1 KG', q), false)
+})
+
+test('an Arabic query goes to the shops in the words their titles use', () => {
+  assert.equal(latinQuery('Ariel 8 كجم'), 'Ariel 8 kg')
+  assert.equal(latinQuery('Ariel مسحوق غسيل 8 كجم'), 'Ariel powder detergent 8 kg')
+  assert.equal(latinQuery('Ariel 8كجم'), 'Ariel 8 kg')
+  // Arabic-Indic digits and the hamza spelling of the brand.
+  assert.equal(latinQuery('أريال ٨ كجم'), 'ariel 8 kg')
+  assert.equal(latinQuery('Ariel 8kg'), null)
 })

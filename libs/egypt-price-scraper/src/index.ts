@@ -1,7 +1,7 @@
 export { searchAll, searchShop, searchPricena } from './search.js'
 export type { SearchOptions, SearchResult } from './search.js'
 export { SHOPS, shopById, shopsFor, inferCategory } from './shops/index.js'
-export { titleMatches, sameModel, isAccessory, queryTokens, filterListings, rankListings } from './matching.js'
+export { titleMatches, sameModel, isAccessory, queryTokens, latinQuery, filterListings, rankListings } from './matching.js'
 export { stockStatusOf, stockFromText } from './stock.js'
 export type { StockStatus } from './stock.js'
 export { BlockedError, HttpError, fetchText, BROWSER_HEADERS } from './net.js'
