@@ -83,7 +83,7 @@ describe('LiveCatalog', () => {
     })
   })
 
-  it('treats direct Jumia cards without an out-of-stock note as available, but keeps Pricena relays unknown', async () => {
+  it('takes stock from the shop page markup and keeps a listing with no signal unknown', async () => {
     const library: ScraperLibrary = {
       searchAll: jest.fn().mockResolvedValue({
         listings: [
@@ -92,6 +92,15 @@ describe('LiveCatalog', () => {
             title: 'Mouse direct',
             url: 'https://jumia.example/direct',
             price: 500,
+            sold: null,
+            stock: 'in_stock',
+            via: 'direct',
+          },
+          {
+            source: 'jumia',
+            title: 'Mouse no signal',
+            url: 'https://jumia.example/nosignal',
+            price: 520,
             sold: null,
             via: 'direct',
           },
@@ -130,6 +139,7 @@ describe('LiveCatalog', () => {
     })
     expect(results[0].offers.map((offer) => [offer.title, offer.stockStatus])).toEqual([
       ['Mouse direct', 'STOCK_STATUS_IN_STOCK'],
+      ['Mouse no signal', 'STOCK_STATUS_UNKNOWN'],
       ['Mouse Pricena', 'STOCK_STATUS_UNKNOWN'],
       ['Mouse sold out', 'STOCK_STATUS_OUT_OF_STOCK'],
     ])

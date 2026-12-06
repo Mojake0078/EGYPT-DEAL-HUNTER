@@ -1,7 +1,7 @@
 import { Console } from 'node:console'
 import { mkdir, writeFile } from 'node:fs/promises'
 import process from 'node:process'
-import { sameModel, searchAll } from '../libs/egypt-price-scraper/dist/index.js'
+import { sameModel, searchAll, stockStatusOf } from '../libs/egypt-price-scraper/dist/index.js'
 
 const logger = new Console({ stdout: process.stdout, stderr: process.stderr })
 const SHOPS = ['amazon', 'jumia', 'noon']
@@ -17,24 +17,6 @@ const SEED_QUERIES = [
   'air fryer 5L',
   'automatic washing machine',
 ]
-
-function stockStatus(listing) {
-  const sold = listing.sold?.trim().toLowerCase().replace(/\s+/g, ' ')
-  if (sold && /^(out of stock|currently unavailable|unavailable|sold out)$/.test(sold)) {
-    return 'OUT_OF_STOCK'
-  }
-  if (
-    sold &&
-    (/^(in stock|available|available now|add to cart|only \d+ left in stock)$/.test(sold) ||
-      /^only \d+ left$/.test(sold))
-  ) {
-    return 'IN_STOCK'
-  }
-  if (listing.source === 'jumia' && listing.via === 'direct' && listing.sold === null) {
-    return 'IN_STOCK'
-  }
-  return 'UNKNOWN'
-}
 
 function conditionStatus(title) {
   if (/\b(refurbished|renewed|reconditioned)\b/i.test(title)) return 'REFURBISHED'
@@ -96,6 +78,8 @@ function summarizeShopHealth(shops, sourceRuns) {
       pricenaFallback: {
         found: count('fallbackStatus', 'found'),
         none: count('fallbackStatus', 'none'),
+        // A blocked fallback is this host's IP being refused, not a defect in the shop.
+        blocked: count('fallbackStatus', 'blocked'),
         failed: count('fallbackStatus', 'failed'),
       },
     }
@@ -145,7 +129,8 @@ async function main() {
           product_title: listing.title,
           shop: listing.store,
           price_egp: listing.price,
-          stock_status: stockStatus(listing),
+          // Read from the shop's own markup by the scraper library; sales counts stay UNKNOWN.
+          stock_status: stockStatusOf(listing).toUpperCase(),
           condition_status: conditionStatus(listing.title),
           source_type: listing.via ?? 'direct',
           matchedQueries: new Set([query]),
@@ -193,6 +178,12 @@ async function main() {
     sourceRuns,
     assessmentNote:
       'Prices are live observations, not verified discounts. Deal verification requires historical price snapshots.',
+    notes: [
+      'stock_status comes from each shop page: a buy box or a buyable flag means IN_STOCK, an out-of-stock marker means OUT_OF_STOCK, anything else is UNKNOWN.',
+      ...(Object.values(shopHealth).some((health) => health.pricenaFallback.blocked > 0)
+        ? ['The Pricena fallback refused this host (Cloudflare), so it contributed no offers.']
+        : []),
+    ],
     listings: rows,
   }
 
@@ -205,7 +196,7 @@ async function main() {
   logger.log('Per-shop health summary:')
   for (const [shop, health] of Object.entries(shopHealth)) {
     logger.log(
-      `  ${shop}: ${health.listingsFound} offers; direct blocked=${health.direct.blocked}, direct failed=${health.direct.failed}; Pricena fallback found=${health.pricenaFallback.found}`,
+      `  ${shop}: ${health.listingsFound} offers; direct blocked=${health.direct.blocked}, direct failed=${health.direct.failed}; Pricena fallback found=${health.pricenaFallback.found}, blocked=${health.pricenaFallback.blocked}`,
     )
   }
   logger.log('Deal assessment: insufficient history; no discount claims are made.')

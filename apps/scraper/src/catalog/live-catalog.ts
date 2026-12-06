@@ -11,6 +11,8 @@ interface ScraperListing {
   url: string
   price: number | null
   sold: string | null
+  /** Availability read from the shop's own markup by the scraper library. */
+  stock?: 'in_stock' | 'out_of_stock' | null
   /** Present in the scraper library; distinguishes a shop's own page from Pricena relays. */
   via?: 'direct' | 'pricena'
 }
@@ -45,14 +47,30 @@ const STATUS: Record<ScraperSourceOutcome['status'], ShopResultMessage['status']
 export function classifyStock(sold: string | null): StockStatusMessage {
   const value = sold?.trim().toLowerCase().replace(/\s+/g, ' ')
   if (!value) return 'STOCK_STATUS_UNKNOWN'
-  if (/^(out of stock|currently unavailable|unavailable|sold out)$/.test(value))
+  if (
+    /^(out of stock|currently unavailable|temporarily out of stock|unavailable|sold out|no featured offers available)$/.test(
+      value,
+    )
+  )
     return 'STOCK_STATUS_OUT_OF_STOCK'
   if (
-    /^(in stock|available|available now|add to cart|only \d+ left in stock)$/.test(value) ||
-    /^only \d+ left$/.test(value)
+    /^(in stock|available|available now|available from these sellers|add to cart|only \d+ left(?: in stock)?(?: - order soon\.?)?)$/.test(
+      value,
+    )
   )
     return 'STOCK_STATUS_IN_STOCK'
   return 'STOCK_STATUS_UNKNOWN'
+}
+
+/**
+ * A listing's stock status: the availability the shop's own markup states, else its
+ * availability note. The library's `sold` field also carries sales counts, so it can
+ * never turn a listing in stock on its own.
+ */
+export function classifyListing(listing: ScraperListing): StockStatusMessage {
+  if (listing.stock === 'in_stock') return 'STOCK_STATUS_IN_STOCK'
+  if (listing.stock === 'out_of_stock') return 'STOCK_STATUS_OUT_OF_STOCK'
+  return classifyStock(listing.sold)
 }
 
 /** Loads the vendored ESM library with a real dynamic import under node16 module resolution. */
@@ -92,11 +110,10 @@ export class LiveCatalog implements ShopCatalog {
       const offers = result.listings
         .filter((l) => l.source === outcome.source && l.price !== null && l.price > 0)
         .map((l) => {
-          // The pinned Jumia parser marks explicit OOS cards as "Out of stock".
-          // A direct Jumia card with no sold note is therefore available; Pricena
-          // relays stay UNKNOWN because their stock note is not authoritative.
-          const sold = l.source === 'jumia' && l.via === 'direct' && l.sold === null ? 'In Stock' : l.sold
-          const stockStatus = classifyStock(sold)
+          // Each phase-one parser reads availability from the shop's own markup (a buy
+          // box, a buyable flag, an out-of-stock card). Pricena relays carry no markup
+          // we trust, so they stay UNKNOWN unless their note is an explicit phrase.
+          const stockStatus = classifyListing(l)
           return {
             shop: l.source,
             title: l.title,
