@@ -100,4 +100,38 @@ describe('Observation stock eligibility', () => {
     expect(observation.cheapestNear?.shop).toBe('noon')
     expect(observation.cheapestNear?.pricePiastres).toBe(42_500)
   })
+
+  it('matches an Arabic query against the English title of the same product', () => {
+    const observation = Observation.fromCheck({
+      id: 'o10',
+      watchId: 'w1',
+      checkId: 'c10',
+      observedAt: new Date('2026-01-01T00:00:00Z'),
+      query: 'Ariel مسحوق غسيل 8 كجم',
+      offers: [
+        {
+          shop: 'noon',
+          title: 'Ariel Power Gel Automatic Liquid Laundry Detergent 3.6L',
+          pricePiastres: 40_000,
+          url: 'https://noon/gel',
+          inStock: true,
+          stockStatus: 'in_stock',
+        },
+        {
+          shop: 'amazon',
+          title: 'Ariel Automatic Detergent Powder Bukhoor 8 KG',
+          pricePiastres: 47_900,
+          url: 'https://amazon/powder',
+          inStock: true,
+          stockStatus: 'in_stock',
+        },
+      ],
+      shops: [
+        { shop: 'noon', status: 'found' },
+        { shop: 'amazon', status: 'found' },
+      ],
+    })
+    expect(observation.lowest?.shop).toBe('amazon')
+    expect(observation.cheapestNear?.shop).toBe('noon')
+  })
 })

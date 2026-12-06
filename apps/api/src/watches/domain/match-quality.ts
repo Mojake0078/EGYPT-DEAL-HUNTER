@@ -14,11 +14,32 @@ const FORMS: [RegExp, RegExp][] = [
   [/gel|liquid|سائل/, /powder|مسحوق/],
 ]
 
+/** Arabic words as the shops write them in English titles, so "مسحوق غسيل 8 كجم" can match a powder. */
+const AR: Record<string, string> = {
+  اريال: 'ariel',
+  برسيل: 'persil',
+  مسحوق: 'powder',
+  غسيل: 'detergent',
+  بودره: 'powder',
+  سائل: 'liquid',
+  اوتوماتيك: 'automatic',
+  كجم: 'kg',
+  كيلو: 'kg',
+  كيلوجرام: 'kg',
+}
+const fold = (w: string) =>
+  w
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+
 const words = (s: string) =>
   s
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
+    .map((w) => (/[\u0600-\u06FF]/.test(w) ? (AR[fold(w)] ?? fold(w)) : w))
 
 export function isExactMatch(title: string, query: string): boolean {
   if (NEAR.test(title)) return false
