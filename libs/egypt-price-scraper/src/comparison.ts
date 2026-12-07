@@ -32,6 +32,8 @@ export interface LedgerRow {
   status: string
   /** Who sells it on that shop's page, when the page says. Null when the page did not say. */
   seller?: string | null
+  /** Set when the shop could not be read at all, with the reason. Such a row is a blind spot, not coverage. */
+  unreachable?: string | null
   stock?: string | null
   recordedAt?: string | null
   outlier?: { kind: string } | null
@@ -42,6 +44,13 @@ export interface Side {
   price: number
   url: string
   readAt: string | null
+  /**
+   * Who sells it there, when the shop hosts other sellers. A price from a marketplace
+   * without this reads as the shop's own price, and the reader fills in the shop's name
+   * himself and is wrong: the 12.6% "saving" on a Samsung 43 was HyperOne against a
+   * seller called Super M, not against Noon.
+   */
+  seller: string | null
 }
 
 export interface Comparison {
@@ -56,8 +65,8 @@ export interface Comparison {
   difference: number
   /** The same, as a percentage of the cheapest price. */
   differencePct: number
-  /** Every shop's price for this product, cheapest first. */
-  prices: { shop: string; price: number }[]
+  /** Every shop's price for this product, cheapest first, each with its seller. */
+  prices: { shop: string; price: number; seller: string | null }[]
   /** The model codes the shops write for it, when they do not write the same one. */
   modelCodes: string[]
   /**
@@ -69,7 +78,7 @@ export interface Comparison {
 }
 
 export interface Excluded {
-  reason: 'not verified' | 'not for sale' | 'outlier' | 'not the shop price' | 'seller unknown' | 'only one shop'
+  reason: 'not verified' | 'not for sale' | 'outlier' | 'seller unknown' | 'only one shop'
   product: string
   shop: string
   price: number
@@ -83,7 +92,11 @@ export interface Excluded {
  */
 const MARKETPLACE = new Set(['noon', 'amazon'])
 
-/** Is this seller the shop itself? "noon" sells on noon; "Super M" sells on noon. */
+/**
+ * Is this seller the shop itself? "noon" sells on noon; "Super M" sells on noon.
+ * Kept for readers of the ledger: the comparison does not hide a third-party row any
+ * more, it names the seller beside the price.
+ */
 function sellerIsShop(seller: string, shop: string): boolean {
   const slug = (v: string) => v.toLowerCase().replace(/[^a-z]/g, '')
   const [a, b] = [slug(seller), slug(shop)]
@@ -119,11 +132,9 @@ function whyNot(row: LedgerRow): Excluded | null {
   const base = { product: row.product, shop: row.shop, price: row.price }
   if (row.status !== 'VERIFIED') return { ...base, reason: 'not verified', detail: row.status }
   if (row.stock === 'out_of_stock') return { ...base, reason: 'not for sale', detail: 'the page says sold out' }
-  // A price on a marketplace page is the seller's price, and the seller is often not the
-  // shop. Read it, or the row is not the shop's price and cannot be compared as one.
-  if (row.seller && !sellerIsShop(row.seller, row.shop)) {
-    return { ...base, reason: 'not the shop price', detail: `sold by ${row.seller}` }
-  }
+  // A price on a marketplace page belongs to whoever sells it there. With the seller read
+  // and carried beside the number it is an honest row; without it the row is the shop's
+  // price only in the reader's head, and that is where the wrong comparison comes from.
   if (!row.seller && MARKETPLACE.has(row.shop)) {
     return { ...base, reason: 'seller unknown', detail: 'the shop hosts other sellers and this listing\'s seller was not read' }
   }
@@ -213,11 +224,23 @@ export function buildComparisons(rows: LedgerRow[]): { comparisons: Comparison[]
       model: id.models.join(' ') || null,
       size: id.sizes.join(' ') || null,
       shopCount: list.length,
-      cheapest: { shop: cheapest.shop, price: cheapest.price, url: cheapest.url, readAt: cheapest.recordedAt ?? null },
-      priciest: { shop: priciest.shop, price: priciest.price, url: priciest.url, readAt: priciest.recordedAt ?? null },
+      cheapest: {
+        shop: cheapest.shop,
+        price: cheapest.price,
+        url: cheapest.url,
+        readAt: cheapest.recordedAt ?? null,
+        seller: cheapest.seller ?? null,
+      },
+      priciest: {
+        shop: priciest.shop,
+        price: priciest.price,
+        url: priciest.url,
+        readAt: priciest.recordedAt ?? null,
+        seller: priciest.seller ?? null,
+      },
       difference,
       differencePct,
-      prices: list.map((r) => ({ shop: r.shop, price: r.price })),
+      prices: list.map((r) => ({ shop: r.shop, price: r.price, seller: r.seller ?? null })),
       modelCodes,
       note: notes.length ? notes.join('; ') : null,
     })

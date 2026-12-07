@@ -119,6 +119,9 @@ const out = rows.map((r) => {
     condition: /refurbish|renewed|open[ -]box|pre-?owned/i.test(r.productTitle) ? 'refurbished' : 'new',
     stock: r.stock ?? null,
     seller: r.seller ?? null,
+    // A shop that could not be read at all is a blind spot in the comparison, and the
+    // record has to say so instead of looking like ordinary coverage.
+    unreachable: (r as { unreachable?: string | null }).unreachable ?? null,
     // The offer travels with the price: without it the row cannot say whether it is old.
     offer: r.offer ?? null,
     // The page's own end date is before the read: an expired offer, so not a current price.

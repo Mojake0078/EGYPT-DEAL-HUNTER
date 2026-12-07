@@ -109,13 +109,17 @@ test('comparison: a dearer price more than double the cheapest is not quoted as 
   assert.match(String(comparisons[0].note), /more than double/)
 })
 
-test('comparison: a marketplace seller is not the shop, so its price is not compared', () => {
-  const { comparisons, excluded } = buildComparisons([
+test('comparison: a marketplace seller is named beside the price, not hidden', () => {
+  // The 12.6% "saving" on this television was HyperOne against a seller called Super M,
+  // not against Noon. The row is kept and the seller travels with the number.
+  const { comparisons } = buildComparisons([
     row({ shop: 'noon', price: 17684, seller: 'Super M', product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
     row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
   ])
-  assert.equal(comparisons.length, 0)
-  assert.equal(excluded.some((e) => e.reason === 'not the shop price' && e.detail === 'sold by Super M'), true)
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].cheapest.seller, null)
+  assert.equal(comparisons[0].priciest.shop, 'noon')
+  assert.equal(comparisons[0].priciest.seller, 'Super M')
 })
 
 test('comparison: the shop selling its own stock on its own marketplace is the shop', () => {

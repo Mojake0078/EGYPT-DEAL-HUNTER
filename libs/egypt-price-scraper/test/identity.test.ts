@@ -103,3 +103,17 @@ test('identity: a title that names no brand and no model has no identity, so it 
   assert.equal(id.confident, false)
   assert.equal(id.key, null)
 })
+
+test('identity: a misspelt variant word does not split the same product', () => {
+  // Carrefour writes "Lavendar", Spinneys writes "Lavender": one 8 kg pack, not two products.
+  const a = productIdentity('Ariel Automatic Laundry Powder Detergent with Lavendar Scent - 8 Kg')
+  const b = productIdentity('Ariel Automatic Laundry Powder Lavender, 8 kg')
+  assert.equal(a.variants.join('+'), 'lavender')
+  assert.equal(sameProduct(a, b), true)
+})
+
+test('identity: Fairy names a brand, so its listing is identified', () => {
+  const id = productIdentity('Fairy Liquid Dishwashing - 2 Liter - Lemon Scent')
+  assert.equal(id.brand, 'fairy')
+  assert.equal(id.confident, true)
+})

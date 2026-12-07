@@ -37,37 +37,70 @@ const SHOP: Record<string, string> = {
   elbadr: 'Elbadr',
   kimostore: 'Kimostore',
   carrefour: 'Carrefour',
+  seoudi: 'Seoudi',
+  kheirzaman: 'Kheir Zaman',
   twob: '2B',
 }
 const name = (s: string) => SHOP[s] ?? s
 
+/** A price with the seller when the shop is not the seller. Never the shop's name alone. */
+const side = (s: { shop: string; price: number; seller: string | null }) =>
+  `${name(s.shop)} ${money(s.price)}${s.seller ? ` (بائع: ${s.seller})` : ''}`
+
+/** The moment a price was true, as a person reads it. */
+const when = (iso: string | null) => {
+  if (!iso) return '؟'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '؟'
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+// A shop this run could not read at all is a blind spot, and a table that does not say so
+// reads as complete coverage.
+const unreachable = rows.filter((r) => (r as { unreachable?: string | null }).unreachable)
+const blind = [...new Set(unreachable.map((r) => r.shop))].map((shop) => {
+  const mine = unreachable.filter((r) => r.shop === shop)
+  return { shop, rows: mine.length, why: (mine[0] as { unreachable?: string }).unreachable ?? '' }
+})
+
 const lines = [
-  '| المنتج | الأرخص | الأغلى | الفرق |',
-  '|---|---|---|---|',
+  '| المنتج | الأرخص | الأغلى | الفرق | اتقرأ |',
+  '|---|---|---|---|---|',
   ...comparisons.map(
     (c) =>
-      `| ${c.product} | ${name(c.cheapest.shop)} ${money(c.cheapest.price)} | ${name(c.priciest.shop)} ${money(c.priciest.price)} | ${money(c.difference)} (${c.differencePct}%) |`,
+      `| ${c.product} | ${side(c.cheapest)} | ${side(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${when(c.cheapest.readAt)} |`,
   ),
 ]
 const flagged = comparisons.filter((c) => c.note)
-writeFileSync(
-  MD,
-  [
-    '# مقارنة الأسعار',
-    '',
-    `${comparisons.length} منتج عند أكتر من محل، من ${rows.length} صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.`,
-    '',
-    lines.join('\n'),
-    ...(flagged.length
-      ? [
-          '',
-          '**مش محسوبة كتوفير قبل ما تتراجع:**',
-          ...flagged.map((c) => `- ${c.product.slice(0, 60)} — ${c.note}`),
-        ]
-      : []),
-    '',
-  ].join('\n'),
-)
+const sections = [
+  '# مقارنة الأسعار',
+  '',
+  `${comparisons.length} منتج عند أكتر من محل، من ${rows.length} صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.`,
+  '',
+  'كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.',
+  '',
+  lines.join('\n'),
+  ...(flagged.length
+    ? [
+        '',
+        '**مش محسوبة كتوفير قبل ما تتراجع:**',
+        ...flagged.map((c) => `- ${c.product.slice(0, 60)} — ${c.note}`),
+      ]
+    : []),
+  ...(blind.length
+    ? [
+        '',
+        '**مش في الجدول:**',
+        ...blind.map(
+          (b) =>
+            `- ${name(b.shop)} — ${b.rows} صف، ${b.why}. السعر موجود في الليدجر، بس مش مقروء من الصفحة، فمش داخل المقارنة.`,
+        ),
+      ]
+    : []),
+  '',
+]
+writeFileSync(MD, sections.join('\n'))
 
 console.log(lines.join('\n'))
 const byReason = excluded.reduce<Record<string, number>>(
@@ -80,6 +113,7 @@ console.log(
     comparisons: comparisons.length,
     rows: rows.length,
     excluded: byReason,
+    blind,
     biggestSaving: comparisons[0]
       ? `${comparisons[0].product.slice(0, 40)}: ${comparisons[0].cheapest.shop} ${comparisons[0].cheapest.price} vs ${comparisons[0].priciest.shop} ${comparisons[0].priciest.price}`
       : null,

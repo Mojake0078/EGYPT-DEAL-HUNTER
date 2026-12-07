@@ -29,6 +29,7 @@ const BRANDS: [RegExp, string][] = [
   [/vaseline/, 'vaseline'],
   [/nivea/, 'nivea'],
   [/ariel/, 'ariel'],
+  [/fairy/, 'fairy'],
   [/persil/, 'persil'],
   [/downy/, 'downy'],
   [/juhayna/, 'juhayna'],
@@ -397,12 +398,26 @@ export interface Identity {
   key: string | null
 }
 
+/**
+ * Shops misspell the same word differently, and a misspelt variant word splits a real
+ * comparison: Carrefour writes "Lavendar" where Spinneys writes "Lavender", which put the
+ * same 8kg pack in two different products until it was measured.
+ */
+const SPELLING: [RegExp, string][] = [
+  [/\blavendar\b/g, 'lavender'],
+  [/\blavander\b/g, 'lavender'],
+  [/\blavande\b/g, 'lavender'],
+]
+
 const norm = (s: string) =>
   s
     .toLowerCase()
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u00d7]/g, 'x')
     .replace(/\s+/g, ' ')
+    .replace(SPELLING[0][0], SPELLING[0][1])
+    .replace(SPELLING[1][0], SPELLING[1][1])
+    .replace(SPELLING[2][0], SPELLING[2][1])
     .trim()
 
 /** Sizes in a title, normalised so "8 KG", "8Kg" and "8kg" are one size. */
