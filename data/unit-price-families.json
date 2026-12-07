@@ -119,7 +119,7 @@
   {
     "family": "crystal",
     "unit": "l",
-    "packSizes": 5,
+    "packSizes": 6,
     "cheapestPack": {
       "shop": "hyperone",
       "price": 123.5,
@@ -153,6 +153,14 @@
         "unitPrice": 122.34,
         "outlier": null,
         "url": "https://seoudisupermarket.com/en/crystal-sunflower-oil-1-6-liter"
+      },
+      {
+        "shop": "spinneys",
+        "price": 196.95,
+        "sizeRaw": "1.6 L",
+        "unitPrice": 123.09,
+        "outlier": null,
+        "url": "https://spinneys-egypt.com/en/product/crystal-sunflower-oil-1-6l"
       },
       {
         "shop": "hyperone",
