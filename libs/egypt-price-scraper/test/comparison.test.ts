@@ -61,14 +61,14 @@ test('comparison: only a page-confirmed price is compared', () => {
 })
 
 test('comparison: one shop is not a comparison, and says so', () => {
-  const { comparisons, excluded } = buildComparisons([row({ shop: 'noon', price: 99.7 })])
+  const { comparisons, excluded } = buildComparisons([row({ shop: 'noon', seller: 'noon', price: 99.7 })])
   assert.equal(comparisons.length, 0)
   assert.equal(excluded[0].reason, 'only one shop')
 })
 
 test('comparison: a marketplace asking price is not the shop price', () => {
   const { excluded } = buildComparisons([
-    row({ shop: 'noon', price: 2417.94, outlier: { kind: 'third-party-seller' } }),
+    row({ shop: 'noon', seller: 'noon', price: 2417.94, outlier: { kind: 'third-party-seller' } }),
     row({ shop: 'metro', price: 199.95, product: 'Persil washing powder' }),
   ])
   assert.equal(excluded.some((e) => e.reason === 'outlier' && e.detail === 'third-party-seller'), true)
@@ -76,8 +76,8 @@ test('comparison: a marketplace asking price is not the shop price', () => {
 
 test('comparison: one shop listing the product twice takes one place, at its lower price', () => {
   const { comparisons } = buildComparisons([
-    row({ shop: 'noon', price: 17684, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
-    row({ shop: 'noon', price: 18999, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'noon', seller: 'noon', price: 17684, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'noon', seller: 'noon', price: 18999, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
     row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
   ])
   assert.equal(comparisons.length, 1)
@@ -88,14 +88,14 @@ test('comparison: one shop listing the product twice takes one place, at its low
 test('comparison: a clean pair carries no note', () => {
   const { comparisons } = buildComparisons([
     row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
-    row({ shop: 'noon', price: 17684, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'noon', seller: 'noon', price: 17684, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
   ])
   assert.equal(comparisons[0].note, null)
 })
 
 test('comparison: the same model written with a regional suffix says so', () => {
   const { comparisons } = buildComparisons([
-    row({ shop: 'noon', price: 21650, product: '55-inch Crystal UHD Smart TV U8000H UA55U8000HUXEG black' }),
+    row({ shop: 'noon', seller: 'noon', price: 21650, product: '55-inch Crystal UHD Smart TV U8000H UA55U8000HUXEG black' }),
     row({ shop: 'hyperone', price: 22699, product: 'Samsung Mini LED TV - 55 Inch - UA55U8000HGXXP' }),
   ])
   assert.match(String(comparisons[0].note), /differ only in their suffix/)
@@ -103,8 +103,42 @@ test('comparison: the same model written with a regional suffix says so', () => 
 
 test('comparison: a dearer price more than double the cheapest is not quoted as a saving', () => {
   const { comparisons } = buildComparisons([
-    row({ shop: 'amazon', price: 779.98, product: 'Persil Washing Powder for Automatic Washing Machines - 8 kg' }),
-    row({ shop: 'noon', price: 2417.94, product: 'Persil Washing Powder for Automatic Washing Machines - 8 kg' }),
+    row({ shop: 'amazon', seller: 'Amazon.eg', price: 779.98, product: 'Persil Washing Powder for Automatic Washing Machines - 8 kg' }),
+    row({ shop: 'noon', seller: 'noon', price: 2417.94, product: 'Persil Washing Powder for Automatic Washing Machines - 8 kg' }),
   ])
   assert.match(String(comparisons[0].note), /more than double/)
+})
+
+test('comparison: a marketplace seller is not the shop, so its price is not compared', () => {
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'noon', price: 17684, seller: 'Super M', product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'not the shop price' && e.detail === 'sold by Super M'), true)
+})
+
+test('comparison: the shop selling its own stock on its own marketplace is the shop', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'noon', price: 17684, seller: 'noon', product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+  ])
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].cheapest.shop, 'hyperone')
+})
+
+test('comparison: a marketplace price with no seller read is not compared', () => {
+  const { excluded } = buildComparisons([
+    row({ shop: 'amazon', price: 190, seller: null, product: 'Downy fabric softener with valley dew scent - 1 L' }),
+    row({ shop: 'spinneys', price: 99.95, seller: null, product: 'Downy Fabric Softener Valley Dew, 1 L' }),
+  ])
+  assert.equal(excluded.some((e) => e.reason === 'seller unknown' && e.shop === 'amazon'), true)
+})
+
+test('comparison: a first-party shop needs no seller line', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'spinneys', price: 99.95, seller: null, product: 'Downy Fabric Softener Valley Dew, 1 L' }),
+    row({ shop: 'hyperone', price: 99.96, seller: null, product: 'Downy Valley Dew Fabric Softener - 1L' }),
+  ])
+  assert.equal(comparisons.length, 1)
 })

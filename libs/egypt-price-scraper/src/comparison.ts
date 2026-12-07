@@ -30,6 +30,8 @@ export interface LedgerRow {
   shop: string
   price: number
   status: string
+  /** Who sells it on that shop's page, when the page says. Null when the page did not say. */
+  seller?: string | null
   stock?: string | null
   recordedAt?: string | null
   outlier?: { kind: string } | null
@@ -67,11 +69,35 @@ export interface Comparison {
 }
 
 export interface Excluded {
-  reason: 'not verified' | 'not for sale' | 'outlier' | 'only one shop'
+  reason: 'not verified' | 'not for sale' | 'outlier' | 'not the shop price' | 'seller unknown' | 'only one shop'
   product: string
   shop: string
   price: number
   detail: string
+}
+
+/**
+ * Shops that host other people's stock. Everywhere else the shop is the seller, so a
+ * price on the page is the shop's own; here it is only the shop's own when the page says
+ * the shop is the seller, and a marketplace seller's asking price is not the shop's price.
+ */
+const MARKETPLACE = new Set(['noon', 'amazon'])
+
+/** Is this seller the shop itself? "noon" sells on noon; "Super M" sells on noon. */
+function sellerIsShop(seller: string, shop: string): boolean {
+  const slug = (v: string) => v.toLowerCase().replace(/[^a-z]/g, '')
+  const [a, b] = [slug(seller), slug(shop)]
+  if (!a || !b) return false
+  if (a === b || a.includes(b) || b.includes(a)) return true
+  // The shop's trading name, where it differs from its id.
+  const TRADING: Record<string, RegExp> = {
+    amazon: /amazon/i,
+    noon: /noon/i,
+    btech: /b\.?tech/i,
+    dream2000: /dream\s?2000/i,
+    kimostore: /kimo/i,
+  }
+  return TRADING[shop]?.test(seller) ?? false
 }
 
 /** Tokens the model reader picks up that are a display or marketing spec, not a model. */
@@ -93,6 +119,14 @@ function whyNot(row: LedgerRow): Excluded | null {
   const base = { product: row.product, shop: row.shop, price: row.price }
   if (row.status !== 'VERIFIED') return { ...base, reason: 'not verified', detail: row.status }
   if (row.stock === 'out_of_stock') return { ...base, reason: 'not for sale', detail: 'the page says sold out' }
+  // A price on a marketplace page is the seller's price, and the seller is often not the
+  // shop. Read it, or the row is not the shop's price and cannot be compared as one.
+  if (row.seller && !sellerIsShop(row.seller, row.shop)) {
+    return { ...base, reason: 'not the shop price', detail: `sold by ${row.seller}` }
+  }
+  if (!row.seller && MARKETPLACE.has(row.shop)) {
+    return { ...base, reason: 'seller unknown', detail: 'the shop hosts other sellers and this listing\'s seller was not read' }
+  }
   if (row.outlier) return { ...base, reason: 'outlier', detail: row.outlier.kind }
   return null
 }

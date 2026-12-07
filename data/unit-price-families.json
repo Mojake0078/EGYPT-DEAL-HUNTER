@@ -195,18 +195,19 @@
         "unitPrice": 190,
         "outlier": null,
         "url": "https://www.amazon.eg/dp/B07MTZYGZ7"
-      },
-      {
-        "shop": "noon",
-        "price": 200,
-        "sizeRaw": "1L",
-        "unitPrice": 200,
-        "outlier": null,
-        "url": "https://www.noon.com/egypt-en/downy-fabric-softener-valley-dew-1l/Z5BC3CE9273E0D5503BF5Z/p/"
       }
     ],
     "unsized": [],
-    "excluded": []
+    "excluded": [
+      {
+        "shop": "noon",
+        "price": 185,
+        "sizeRaw": "1L",
+        "kind": "third-party-seller",
+        "why": "sold by Evolution E-commerce, not by the shop, at 1.6x the usual price",
+        "url": "https://www.noon.com/egypt-en/downy-fabric-softener-valley-dew-1l/Z5BC3CE9273E0D5503BF5Z/p/"
+      }
+    ]
   },
   {
     "family": "juhayna",
