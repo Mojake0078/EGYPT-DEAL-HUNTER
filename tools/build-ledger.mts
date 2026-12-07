@@ -12,6 +12,7 @@ import { classifyOffer } from '../libs/egypt-price-scraper/src/outlier.js'
 import { partitionRows } from '../libs/egypt-price-scraper/src/ledger-rows.js'
 import {
   ageHours,
+  endedBeforeRead,
   markStaleReads,
   offerCoverage,
   STALE_AFTER_HOURS,
@@ -51,7 +52,7 @@ const { fresh, stale } = markStaleReads(read as ((typeof read)[number] & { offer
 // silently makes a price with no source look like a price that was never offered.
 const { accepted: rows, rejected } = partitionRows(fresh)
 const staleRejected = stale.map((s) => ({
-  reason: 'stale' as const,
+  reason: s.kind,
   shop: s.row.shop ?? null,
   price: s.row.price ?? null,
   query: s.row.q ?? null,
@@ -116,6 +117,10 @@ const out = rows.map((r) => {
     condition: /refurbish|renewed|open[ -]box|pre-?owned/i.test(r.productTitle) ? 'refurbished' : 'new',
     stock: r.stock ?? null,
     seller: r.seller ?? null,
+    // The offer travels with the price: without it the row cannot say whether it is old.
+    offer: r.offer ?? null,
+    // The page's own end date is before the read: an expired offer, so not a current price.
+    offerEnded: endedBeforeRead(r.offer, r.at),
     brand: id.brand,
     variants: id.variants,
     identityConfident: id.confident,
@@ -207,6 +212,7 @@ out.sort(
 )
 writeFileSync(OUT, out.map((r) => JSON.stringify(r)).join('\n') + '\n')
 
+const offerEnded = out.filter((r) => r.offerEnded).length
 const byStatus = out.reduce<Record<string, number>>(
   (m, r) => ({ ...m, [r.status]: (m[r.status] ?? 0) + 1 }),
   {},
@@ -231,9 +237,11 @@ console.log(
   JSON.stringify({
     rows: out.length,
     rejected: allRejected.map((r) => `${r.reason}: ${r.shop} ${r.price ?? ''} ${r.query ?? ''}`.trim()),
-    stale: stale.length,
+    stale: stale.filter((s) => s.kind === 'stale').length,
+    superseded: stale.filter((s) => s.kind === 'superseded').length,
     offerFilter: `${coverage.either} of ${coverage.shops} shops publish a discount or an offer end (discount ${coverage.discount}, end ${coverage.endsAt})`,
     olderThanHours: `${tooOld} rows older than ${STALE_AFTER_HOURS}h`,
+    offerEnded: `${offerEnded} rows show an offer that had already ended when read`,
     byStatus,
     apiOnly: out.filter((r) => r.status === 'API ONLY').length,
     productGroups: clusters.length,

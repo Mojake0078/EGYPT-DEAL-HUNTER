@@ -1,5 +1,47 @@
 [
   {
+    "family": "ariel bukhoor",
+    "unit": "kg",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "amazon",
+      "price": 389.99,
+      "sizeRaw": "4.5 KG",
+      "unitPrice": 86.66,
+      "outlier": null,
+      "url": "https://www.amazon.eg/dp/B0G6DJLR4K"
+    },
+    "cheapestUnit": {
+      "shop": "amazon",
+      "price": 479,
+      "sizeRaw": "8 KG",
+      "unitPrice": 59.88,
+      "outlier": null,
+      "url": "https://www.amazon.eg/dp/B0G6DJ1191"
+    },
+    "packTrapPct": 44.7,
+    "unitRanked": [
+      {
+        "shop": "amazon",
+        "price": 479,
+        "sizeRaw": "8 KG",
+        "unitPrice": 59.88,
+        "outlier": null,
+        "url": "https://www.amazon.eg/dp/B0G6DJ1191"
+      },
+      {
+        "shop": "amazon",
+        "price": 389.99,
+        "sizeRaw": "4.5 KG",
+        "unitPrice": 86.66,
+        "outlier": null,
+        "url": "https://www.amazon.eg/dp/B0G6DJLR4K"
+      }
+    ],
+    "unsized": [],
+    "excluded": []
+  },
+  {
     "family": "ariel lavender",
     "unit": "kg",
     "packSizes": 4,
@@ -206,57 +248,6 @@
         "kind": "different-pack",
         "why": "one price for 6 units, not for the single item being compared",
         "url": "https://www.noon.com/egypt-en/juhayna-full-cream-milk-1l-pack-of-6/Z58177927D0E600650B03Z/p/"
-      }
-    ]
-  },
-  {
-    "family": "persil",
-    "unit": "kg",
-    "packSizes": 2,
-    "cheapestPack": {
-      "shop": "noon",
-      "price": 523.45,
-      "sizeRaw": "8KG",
-      "unitPrice": 65.43,
-      "outlier": null,
-      "url": "https://www.noon.com/egypt-en/automatic-powder-detergent-8kg-mainstream-28-washloads/Z1775D931A8171C64D364Z/p/"
-    },
-    "cheapestUnit": {
-      "shop": "noon",
-      "price": 523.45,
-      "sizeRaw": "8KG",
-      "unitPrice": 65.43,
-      "outlier": null,
-      "url": "https://www.noon.com/egypt-en/automatic-powder-detergent-8kg-mainstream-28-washloads/Z1775D931A8171C64D364Z/p/"
-    },
-    "packTrapPct": null,
-    "unitRanked": [
-      {
-        "shop": "noon",
-        "price": 523.45,
-        "sizeRaw": "8KG",
-        "unitPrice": 65.43,
-        "outlier": null,
-        "url": "https://www.noon.com/egypt-en/automatic-powder-detergent-8kg-mainstream-28-washloads/Z1775D931A8171C64D364Z/p/"
-      },
-      {
-        "shop": "amazon",
-        "price": 779.98,
-        "sizeRaw": "8 kg",
-        "unitPrice": 97.5,
-        "outlier": null,
-        "url": "https://www.amazon.eg/dp/B08WJPYG22"
-      }
-    ],
-    "unsized": [],
-    "excluded": [
-      {
-        "shop": "noon",
-        "price": 2417.94,
-        "sizeRaw": "8 kg",
-        "kind": "third-party-seller",
-        "why": "sold by Dataflow Creative, not by the shop, at 3.1x the usual price",
-        "url": "https://www.noon.com/egypt-en/persil-washing-powder-for-automatic-washing-machines-8-kg/ZDE8A348808CC37492E3EZ/p/"
       }
     ]
   }

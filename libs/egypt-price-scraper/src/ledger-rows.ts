@@ -32,6 +32,7 @@ export type RejectionReason =
   | 'no page read'
   | 'search page only'
   | 'stale'
+  | 'superseded'
 
 export interface RejectedRow {
   reason: RejectionReason

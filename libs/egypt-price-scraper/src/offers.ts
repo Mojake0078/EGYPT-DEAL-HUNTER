@@ -130,6 +130,8 @@ export interface TimedRead {
 
 export interface StaleRead<T> {
   row: T
+  /** stale: the two reads disagree about the offer. superseded: they agree, this is the older one. */
+  kind: 'stale' | 'superseded'
   why: string
 }
 
@@ -155,14 +157,39 @@ export function markStaleReads<T extends TimedRead>(rows: T[]): { fresh: T[]; st
     for (let i = 1; i < ordered.length; i++) {
       const prev = ordered[i - 1]
       const cur = ordered[i]
-      if (!prev.offer || !cur.offer) continue
-      const why = staleReason(prev.offer, cur.offer)
-      if (!why) continue
+      // One row per URL: the newest reading is the price, and the older one is dropped
+      // whether or not it disagrees. Keeping both would put the same product in the
+      // ledger twice and count one shop twice in a comparison.
+      const why = prev.offer && cur.offer ? staleReason(prev.offer, cur.offer) : null
       staleRows.add(prev)
-      stale.push({ row: prev, why })
+      stale.push({
+        row: prev,
+        kind: why ? 'stale' : 'superseded',
+        why: why ?? `read again at ${String(cur.at ?? 'a later time')}`,
+      })
     }
   }
   return { fresh: rows.filter((r) => !staleRows.has(r)), stale }
+}
+
+/**
+ * Did the page's own offer end before the page was read?
+ *
+ * Noon states an offer end date in its schema.org offer. A page read at 02:32Z that
+ * says the offer ended at 23:59Z the night before is showing an expired offer, which
+ * means the page itself is older than the read: either the shop leaves expired offers
+ * up, or the page came from a cache. Either way the price is not a current offer, and
+ * the page says so about itself.
+ */
+export function endedBeforeRead(offer: Offer | null | undefined, at: string | null | undefined): boolean {
+  if (!offer?.endsAt || !at) return false
+  // A date with no time means the end of that day, not midnight at its start: noon
+  // publishes "2026-12-06" for an offer that runs until 23:59 that night.
+  const endsAt = /^\d{4}-\d{2}-\d{2}$/.test(offer.endsAt) ? `${offer.endsAt}T23:59:59.999Z` : offer.endsAt
+  const end = Date.parse(endsAt)
+  const read = Date.parse(at)
+  if (!Number.isFinite(end) || !Number.isFinite(read)) return false
+  return end < read
 }
 
 /** Hours since a read, or null when the row carries no time. */

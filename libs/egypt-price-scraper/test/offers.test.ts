@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   ageHours,
   emptyOffer,
+  endedBeforeRead,
   markStaleReads,
   offerCoverage,
   readOffer,
@@ -78,6 +79,7 @@ test('offers: the same URL read twice, saying different offers, keeps the newest
   }
   const { fresh, stale } = markStaleReads([old, now, other])
   assert.equal(stale.length, 1)
+  assert.equal(stale[0].kind, 'stale')
   assert.equal(stale[0].row.price, 509.99)
   assert.match(stale[0].why, /20% off before and 24% off now/)
   assert.deepEqual(
@@ -86,12 +88,35 @@ test('offers: the same URL read twice, saying different offers, keeps the newest
   )
 })
 
+test('offers: the older of two agreeing reads is dropped as superseded, not kept twice', () => {
+  const url = 'https://www.metro-markets.com/product/x/40419'
+  const offer = readOffer(CARREFOUR_NOW, 489.95)
+  const old = { url, at: '2026-12-07T02:10:00Z', shop: 'metro', price: 489.95, offer }
+  const now = { url, at: '2026-12-07T04:30:00Z', shop: 'metro', price: 489.95, offer }
+  const { fresh, stale } = markStaleReads([old, now])
+  assert.equal(fresh.length, 1)
+  assert.equal(fresh[0].at, '2026-12-07T04:30:00Z')
+  assert.equal(stale.length, 1)
+  assert.equal(stale[0].kind, 'superseded')
+})
+
 test('offers: age is the fallback for shops that publish no offer at all', () => {
   const now = new Date('2026-12-07T10:00:00Z')
   assert.equal(ageHours('2026-12-07T04:00:00Z', now), 6)
   assert.ok(ageHours('2026-12-07T02:00:00Z', now)! > STALE_AFTER_HOURS)
   assert.equal(ageHours(null, now), null)
   assert.equal(ageHours('not a time', now), null)
+})
+
+test('offers: an offer whose end date had already passed when it was read is expired', () => {
+  const noon = readOffer(NOON_LD)
+  // Noon's own offer ended at 23:59Z; this read is at 02:32Z the next day.
+  assert.equal(endedBeforeRead(noon, '2026-12-07T02:32:00Z'), true)
+  assert.equal(endedBeforeRead(noon, '2026-12-06T20:00:00Z'), false)
+  // "in 5 days" is not a date, so nothing can be concluded from it.
+  assert.equal(endedBeforeRead({ ...noon, endsAt: 'in 5 days' }, '2026-12-07T02:32:00Z'), false)
+  assert.equal(endedBeforeRead(noon, null), false)
+  assert.equal(endedBeforeRead(emptyOffer(10), '2026-12-07T02:32:00Z'), false)
 })
 
 test('offers: the coverage of the filter is measured, not claimed', () => {
