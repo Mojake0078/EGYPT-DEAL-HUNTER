@@ -227,6 +227,15 @@ const electronicsLines = [
   '- كارفور: موبايل A56 اللي عليها مكتوب "Sold & Delivered by : Radio Talaat" (28,139 ج.م، اتقرأ 07/12 06:02) فالصف اتسجل باسم البائع وداخل الجدول كبائع على السوق، مش كارفور نفسه.',
   '- الصفوف اللي البائع فيها مش مقروء مابتظهرش هنا خالص، وبتتسجل في الدفتر باسم "البائع مش مقروء" — مش "المحل بيبيع بنفسه".',
   '',
+  // The number that matters, said again at the end: it is the finding, not a footnote.
+  // Said from the numbers, not from a memory of what the numbers were an hour ago: the share of
+  // marketplace offers moved when three B.TECH rows turned out to be B.TECH's own after all.
+  `**الرقم اللي يستاهل يتقال تاني:** من ${allOffers.length} عرض، ${ownCount} من المحل نفسه و${marketCount} من بائع على السوق${
+    marketCount > ownCount
+      ? '، يعني أكتر من نص اللي شكله كتالوج محل كبير طلع مخزون ناس تانية'
+      : '، وده اللي اتقرأ لحد دلوقتي'
+  }.`,
+  '',
 ]
 writeFileSync('data/electronics.md', electronicsLines.join('\n'))
 console.log(electronicsLines.join('\n'))

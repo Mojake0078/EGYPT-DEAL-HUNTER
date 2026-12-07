@@ -1,12 +1,13 @@
 # مقارنة الأسعار
 
-19 منتج عند أكتر من محل، من 119 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
+20 منتج عند أكتر من محل، من 119 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
 
 كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.
 
 | المنتج | الأرخص | الأغلى | الفرق | اتقرأ |
 |---|---|---|---|---|
 | Samsung LED TV - 43 Inch - Crystal UHD - Vision AI Smart - 2026 - 43U8000H | HyperOne 15,699.00 | Raya 16,999.00 (بائع: Raya Shop) | 1,300.00 (8.3%) | 07/12 05:57 |
+| Jbl Go 4 Portable Bluetooth Speaker , Squad | B.TECH 1,849.00 (بائع: B.TECH) | Kimostore 2,090.00 | 241.00 (13%) | 07/12 04:32 |
 | Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H | Raya 22,499.00 (بائع: Raya Shop) | HyperOne 22,699.00 | 200.00 (0.9%) | 07/12 05:53 |
 | Anker A1384H11 Power Bank USB + 2x Type-C 30W Fast Charging 20000mAh - Black | Kimostore 2,400.00 | Dream2000 2,549.00 | 149.00 (6.2%) | 07/12 00:24 |
 | Crystal Sunflower Oil - 5 Liter | Kheir Zaman 457.75† | Carrefour 596.99 (بائع: Carrefour) | 139.24 (30.4%) | 07/12 05:42 |
@@ -37,14 +38,11 @@
 - B.TECH 6,380.00 — LG Digital Solo Microwave , 20 Liter 700 Watt , Black - MS20 — sold by Nile_store, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - B.TECH 6,350.00 — LG Solo Microwave , 20 Liter 700 Watt , Silver - MS2044V — sold by Delta Sons, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 790.00 — Logitech G102 Light Sync Gaming Mouse with Customizable RGB  — sold by Hardware Market, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
-- B.TECH 749.00 — Logitech G102 Wired Gaming Mouse , White — sold by More shopping, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 2,417.94 — Persil Washing Powder for Automatic Washing Machines - 8 kg — sold by Dataflow Creative, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
-- B.TECH 1,679.00 — Philips 2000 Series Steam Iron , 2000 Watt , White Red - DST — sold by Eldebise store, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Raya 1,798.00 — Philips EasySpeed Steam Iron, 2000 Watt, Red - GC1742/46 ( I — sold by Jumpo Electronics, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - B.TECH 24,894.00 — Samsung Galaxy A56 , 128 GB , 8 GB , 5G , Dual-SIM - Awesome — sold by K&M The Future Makers, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Raya 27,299.00 — SAMSUNG Galaxy A56 Dual SIM, 256GB, 8GB RAM, 5G - Awesome Gr — sold by Rayashop Mobile, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Carrefour 28,139.00 — Samsung Mobile Galaxy A56, 256GB, 8GB RAM, 5G, Awesome Graph — sold by Radio Talaat, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
-- B.TECH 28,660.00 — Samsung Galaxy A56 , 256 GB , 8 GB , 5G , Dual-SIM - Awesome — sold by K&M The Future Makers, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 17,684.00 — Samsung 43 Inch Crystal UHD U8000H 4K Smart TV (2026 - Inter — sold by Super M, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - B.TECH 4,499.00 — Tefal Air Fryer , 4.2 Liter , 1500 Watt Black Silver - EY401 — sold by wow-tech-for-electronic-trading, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - B.TECH 22,448.00 — Xiaomi Redmi Note 14 Pro , 256 GB , 8 GB , 4G LTE , Dual-SIM — sold by yalla-tager, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
