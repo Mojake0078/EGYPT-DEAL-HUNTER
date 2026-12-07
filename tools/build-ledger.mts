@@ -11,6 +11,14 @@ import { productIdentity, sameProduct, type Identity } from '../libs/egypt-price
 import { classifyOffer } from '../libs/egypt-price-scraper/src/outlier.js'
 import { partitionRows } from '../libs/egypt-price-scraper/src/ledger-rows.js'
 import {
+  ageHours,
+  endedBeforeRead,
+  markStaleReads,
+  offerCoverage,
+  STALE_AFTER_HOURS,
+  type Offer,
+} from '../libs/egypt-price-scraper/src/offers.js'
+import {
   displayUnitPrice,
   familyOf,
   isUnitComparable,
@@ -36,24 +44,46 @@ const read = readFileSync(SRC, 'utf8')
   .split('\n')
   .map((l) => JSON.parse(l))
 
+// A read that disagrees with an earlier read of the same URL is not a price: one of the
+// two came from a cache, and from here there is no telling which. The older one goes.
+const { fresh, stale } = markStaleReads(read as ((typeof read)[number] & { offer?: Offer | null })[])
+
 // A row without a page is refused with a reason and written down. Filtering it out
 // silently makes a price with no source look like a price that was never offered.
-const { accepted: rows, rejected } = partitionRows(read)
+const { accepted: rows, rejected } = partitionRows(fresh)
+const staleRejected = stale.map((s) => ({
+  reason: s.kind,
+  shop: s.row.shop ?? null,
+  price: s.row.price ?? null,
+  query: s.row.q ?? null,
+  row: { ...s.row, why: s.why },
+}))
+const allRejected = [...rejected, ...staleRejected]
 writeFileSync(
   'data/rejected.jsonl',
-  rejected.map((r) => JSON.stringify(r)).join('\n') + (rejected.length ? '\n' : ''),
+  allRejected.map((r) => JSON.stringify(r)).join('\n') + (allRejected.length ? '\n' : ''),
 )
+
+// The offer filter only fires where a shop publishes an offer, so how much of it is
+// armed is a measured number, printed with the build, not a claim.
+const coverage = offerCoverage(read as Parameters<typeof offerCoverage>[0])
+const tooOld = rows.filter((r) => (ageHours(r.at) ?? 0) > STALE_AFTER_HOURS).length
 
 const out = rows.map((r) => {
   const id = productIdentity(r.productTitle)
   const conflict = CONFLICTS.find((c) => c.shop === r.shop && c.match.test(r.productTitle))
+  // A price the shop's own API gave is not a page price: it is a reading of the shop's
+  // data that can disagree with the page, and it is counted in its own column.
+  const apiOnly = r.verified === 'api'
   const status = !r.confirmed
     ? 'NOT VERIFIED'
-    : conflict
-      ? 'CONFLICTING SOURCES'
-      : id.confident
-        ? 'VERIFIED'
-        : 'PARTIALLY VERIFIED'
+    : apiOnly
+      ? 'API ONLY'
+      : conflict
+        ? 'CONFLICTING SOURCES'
+        : id.confident
+          ? 'VERIFIED'
+          : 'PARTIALLY VERIFIED'
   return {
     product: r.productTitle,
     url: r.url,
@@ -87,6 +117,10 @@ const out = rows.map((r) => {
     condition: /refurbish|renewed|open[ -]box|pre-?owned/i.test(r.productTitle) ? 'refurbished' : 'new',
     stock: r.stock ?? null,
     seller: r.seller ?? null,
+    // The offer travels with the price: without it the row cannot say whether it is old.
+    offer: r.offer ?? null,
+    // The page's own end date is before the read: an expired offer, so not a current price.
+    offerEnded: endedBeforeRead(r.offer, r.at),
     brand: id.brand,
     variants: id.variants,
     identityConfident: id.confident,
@@ -163,10 +197,13 @@ out.forEach((r, i) => {
   ;(r as Record<string, unknown>).outlier = v.kind ? { kind: v.kind, why: v.why, shopper: v.shopper } : null
 })
 
-const order = { VERIFIED: 0, 'PARTIALLY VERIFIED': 1, 'CONFLICTING SOURCES': 2, 'NOT VERIFIED': 3 } as Record<
-  string,
-  number
->
+const order = {
+  VERIFIED: 0,
+  'PARTIALLY VERIFIED': 1,
+  'CONFLICTING SOURCES': 2,
+  'API ONLY': 3,
+  'NOT VERIFIED': 4,
+} as Record<string, number>
 out.sort(
   (a, b) =>
     (order[a.status] ?? 9) - (order[b.status] ?? 9) ||
@@ -175,6 +212,7 @@ out.sort(
 )
 writeFileSync(OUT, out.map((r) => JSON.stringify(r)).join('\n') + '\n')
 
+const offerEnded = out.filter((r) => r.offerEnded).length
 const byStatus = out.reduce<Record<string, number>>(
   (m, r) => ({ ...m, [r.status]: (m[r.status] ?? 0) + 1 }),
   {},
@@ -198,8 +236,14 @@ const comparisons = clusters.filter((c) => c.shops.size >= 2)
 console.log(
   JSON.stringify({
     rows: out.length,
-    rejected: rejected.map((r) => `${r.reason}: ${r.shop} ${r.price ?? ''} ${r.query ?? ''}`.trim()),
+    rejected: allRejected.map((r) => `${r.reason}: ${r.shop} ${r.price ?? ''} ${r.query ?? ''}`.trim()),
+    stale: stale.filter((s) => s.kind === 'stale').length,
+    superseded: stale.filter((s) => s.kind === 'superseded').length,
+    offerFilter: `${coverage.either} of ${coverage.shops} shops publish a discount or an offer end (discount ${coverage.discount}, end ${coverage.endsAt})`,
+    olderThanHours: `${tooOld} rows older than ${STALE_AFTER_HOURS}h`,
+    offerEnded: `${offerEnded} rows show an offer that had already ended when read`,
     byStatus,
+    apiOnly: out.filter((r) => r.status === 'API ONLY').length,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,
   }),

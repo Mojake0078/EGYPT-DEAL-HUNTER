@@ -7,6 +7,16 @@
  * anything - so both are refused. A row missing its URL, its read time, its title or its
  * shop is rejected with a reason and recorded, not dropped.
  *
+ * The same rule covers where the number came from. A price taken off a search page, or
+ * never confirmed against a page at all, is not a price the shop is standing behind:
+ * those rows are refused with their own reasons rather than printed beside rows that
+ * were read off a product page.
+ *
+ * A price from the shop's own API is kept, and kept apart. It is a real reading of the
+ * shop's own data, and where it disagrees with the page that disagreement is the most
+ * useful thing in the row - but it is not a page price, so it carries its own status
+ * and is counted in its own column instead of being mixed in with the rest.
+ *
  * This exists because one did get in. Metro, query "Persil powder 2.5kg", 199.95, no
  * product URL: Metro returned no matching listing at the re-check, the price kept its
  * number and lost its page, and the builder filtered the row out silently. A silently
@@ -14,7 +24,15 @@
  * ledger stops being trustworthy without anyone noticing.
  */
 
-export type RejectionReason = 'no url' | 'no title' | 'no shop' | 'no read time'
+export type RejectionReason =
+  | 'no url'
+  | 'no title'
+  | 'no shop'
+  | 'no read time'
+  | 'no page read'
+  | 'search page only'
+  | 'stale'
+  | 'superseded'
 
 export interface RejectedRow {
   reason: RejectionReason
@@ -30,7 +48,16 @@ export interface Partition<T> {
 }
 
 export function partitionRows<
-  T extends { url?: string | null; productTitle?: string | null; shop?: string | null; price?: number | null; q?: string | null; at?: string | null },
+  T extends {
+    url?: string | null
+    productTitle?: string | null
+    shop?: string | null
+    price?: number | null
+    q?: string | null
+    at?: string | null
+    verified?: string | null
+    confirmed?: boolean
+  },
 >(
   rows: T[],
 ): Partition<T> {
@@ -47,7 +74,11 @@ export function partitionRows<
           ? 'no read time'
           : !row.productTitle
             ? 'no title'
-            : null
+            : !row.verified || row.verified === 'none'
+              ? 'no page read'
+              : row.verified.startsWith('page adopted')
+                ? 'search page only'
+                : null
     if (reason) {
       rejected.push({ reason, shop: row.shop ?? null, price: row.price ?? null, query: row.q ?? null, row: row as unknown as Record<string, unknown> })
       continue

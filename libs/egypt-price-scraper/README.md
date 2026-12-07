@@ -56,6 +56,35 @@ connection) when last checked in October 2026. Shops change; expect breakage.
 | Egypt Laptop | `egyptlaptop` | CS-Cart search page | no (Cloudflare) |
 | IKEA Egypt | `ikea` | IKEA's search API | untested |
 | Homzmart | `homzmart` | Search page `__NEXT_DATA__` | untested |
+### A price carries its offer, and an old read is refused
+
+Every page read records the offer around the price: the struck-through list price, the
+discount percentage and the offer's end date (`offers.ts`). Those are the only fields on
+a page that can say a read is old. Two detectors use them:
+
+- **Offer fingerprint.** Two reads of one URL that state different offers cannot both be
+  current. The older one is refused as `stale`, naming both offers.
+- **Same URL, read twice.** The general detector. It needs no offer at all: two readings
+  of one URL, the newest wins, and the older is refused (`stale` when the offers
+  disagree, `superseded` when they agree). This one covers every shop.
+
+Coverage is measured, not claimed. `npx tsx tools/offer-coverage.mts` re-reads one page
+per shop and prints `stale filter: N of M shops publish a discount or an offer end`.
+As of 7 Dec 2026 that is 5 of 9 (discount 2, offer end 3). Where a shop publishes no
+offer, the fallback is age: `STALE_AFTER_HOURS` (6).
+
+**An expired offer end is a record, not a verdict.** Noon publishes an offer end in its
+schema.org offer, and 16 rows said the offer had ended at 23:59Z while the page was read
+at 02:32Z. Re-read two hours later: 15 of the 16 still said the same expired date at the
+same price, 1 had rolled to the next day. So the field mostly reflects the shop's own
+stale offer data, and only rarely our page being old. It is counted as `offerEnded` and
+shown; rejecting on it would have thrown away 15 sound rows to catch 1.
+
+A row that was not read off a product page does not enter the ledger: `no page read`,
+`search page only`. A price from the shop's own API is kept with status `API ONLY`,
+counted in its own column, because where it disagrees with the page that disagreement is
+the useful part.
+
 | Carrefour | `carrefour` | Pricena only (Pricena dropped it in Oct 2026, so usually nothing) | n/a |
 | Sigma Computer | `sigma` | Pricena only (search API behind Cloudflare Turnstile) | n/a |
 | Dubai Phone | `dubaiphone` | Pricena only (needs a real browser; not supported) | n/a |

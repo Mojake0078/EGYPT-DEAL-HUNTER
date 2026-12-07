@@ -13,6 +13,7 @@
  */
 
 import type { ListingStock, ShopIo } from './types.js'
+import { emptyOffer, readOffer, type Offer } from './offers.js'
 
 /** What a product page states about itself. Every field may be absent. */
 export interface ProductPage {
@@ -24,9 +25,14 @@ export interface ProductPage {
   stock: ListingStock
   /** Which block the price came from: the page's Product offer, its price meta, or Amazon's buy box. */
   via: 'json-ld' | 'meta' | 'amazon-buy-box' | null
+  /**
+   * The offer around the price: the struck price, the discount and when it ends. Kept
+   * with the read because it is the only thing on a page that can say the read is old.
+   */
+  offer: Offer
 }
 
-const EMPTY: ProductPage = { price: null, currency: null, name: null, stock: null, via: null }
+const EMPTY: ProductPage = { price: null, currency: null, name: null, stock: null, via: null, offer: emptyOffer() }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
@@ -200,6 +206,7 @@ export function productFromHtml(html: string): ProductPage {
         name: str(p.name),
         stock: offerStock(p.offers),
         via: 'json-ld',
+        offer: readOffer(html, Math.round(hit.price * 100) / 100),
       }
     }
   }
@@ -212,17 +219,25 @@ export function productFromHtml(html: string): ProductPage {
       name,
       stock: null,
       via: 'meta',
+      offer: readOffer(html, Math.round(meta.price * 100) / 100),
     }
   }
   // Amazon publishes neither, so its price block is the buy box.
   if (/id="productTitle"/.test(html) || /corePrice/i.test(html)) {
     const amz = amazonBuyBox(html)
     if (amz.price != null) {
-      return { price: amz.price, currency: 'EGP', name: amz.name, stock: amz.stock, via: 'amazon-buy-box' }
+      return {
+        price: amz.price,
+        currency: 'EGP',
+        name: amz.name,
+        stock: amz.stock,
+        via: 'amazon-buy-box',
+        offer: readOffer(html, amz.price),
+      }
     }
-    if (amz.name) return { ...EMPTY, name: amz.name, stock: amz.stock }
+    if (amz.name) return { ...EMPTY, name: amz.name, stock: amz.stock, offer: readOffer(html) }
   }
-  return { ...EMPTY, name: products.map((p) => str(p.name)).find(Boolean) ?? null }
+  return { ...EMPTY, name: products.map((p) => str(p.name)).find(Boolean) ?? null, offer: readOffer(html) }
 }
 
 /** A price read off a product page, and whether it is the price we were told to expect. */
