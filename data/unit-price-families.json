@@ -1,0 +1,304 @@
+[
+  {
+    "family": "ariel bukhoor",
+    "unit": "kg",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "amazon",
+      "price": 389.99,
+      "sizeRaw": "4.5 KG",
+      "unitPrice": 86.66,
+      "outlier": null,
+      "url": "https://www.amazon.eg/dp/B0G6DJLR4K"
+    },
+    "cheapestUnit": {
+      "shop": "amazon",
+      "price": 479,
+      "sizeRaw": "8 KG",
+      "unitPrice": 59.88,
+      "outlier": null,
+      "url": "https://www.amazon.eg/dp/B0G6DJ1191"
+    },
+    "packTrapPct": 44.7,
+    "unitRanked": [
+      {
+        "shop": "amazon",
+        "price": 479,
+        "sizeRaw": "8 KG",
+        "unitPrice": 59.88,
+        "outlier": null,
+        "url": "https://www.amazon.eg/dp/B0G6DJ1191"
+      },
+      {
+        "shop": "amazon",
+        "price": 389.99,
+        "sizeRaw": "4.5 KG",
+        "unitPrice": 86.66,
+        "outlier": null,
+        "url": "https://www.amazon.eg/dp/B0G6DJLR4K"
+      }
+    ],
+    "unsized": []
+  },
+  {
+    "family": "ariel lavender",
+    "unit": "kg",
+    "packSizes": 4,
+    "cheapestPack": {
+      "shop": "metro",
+      "price": 339.95,
+      "sizeRaw": "4.5Kg",
+      "unitPrice": 75.54,
+      "outlier": null,
+      "url": "https://www.metro-markets.com/product/Ariel-Automatic-Powder-Lavender-4.5Kg/40419"
+    },
+    "cheapestUnit": {
+      "shop": "spinneys",
+      "price": 479.95,
+      "sizeRaw": "8 kg",
+      "unitPrice": 59.99,
+      "outlier": null,
+      "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-low-suds-lavender-8kg"
+    },
+    "packTrapPct": 25.9,
+    "unitRanked": [
+      {
+        "shop": "spinneys",
+        "price": 479.95,
+        "sizeRaw": "8 kg",
+        "unitPrice": 59.99,
+        "outlier": null,
+        "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-low-suds-lavender-8kg"
+      },
+      {
+        "shop": "metro",
+        "price": 489.95,
+        "sizeRaw": "8Kg",
+        "unitPrice": 61.24,
+        "outlier": null,
+        "url": "https://www.metro-markets.com/product/Ariel-Automatic-Powder-Lavender-8Kg/12257"
+      },
+      {
+        "shop": "metro",
+        "price": 339.95,
+        "sizeRaw": "4.5Kg",
+        "unitPrice": 75.54,
+        "outlier": null,
+        "url": "https://www.metro-markets.com/product/Ariel-Automatic-Powder-Lavender-4.5Kg/40419"
+      },
+      {
+        "shop": "hyperone",
+        "price": 666.95,
+        "sizeRaw": "8K",
+        "unitPrice": 83.37,
+        "outlier": "out-of-stock",
+        "url": "https://www.hyperone.com.eg/en/8-8700216416665"
+      }
+    ],
+    "unsized": []
+  },
+  {
+    "family": "crystal",
+    "unit": "l",
+    "packSizes": 3,
+    "cheapestPack": {
+      "shop": "hyperone",
+      "price": 123.5,
+      "sizeRaw": "1L",
+      "unitPrice": 123.5,
+      "outlier": null,
+      "url": "https://www.hyperone.com.eg/en/900-6222000506014"
+    },
+    "cheapestUnit": {
+      "shop": "hyperone",
+      "price": 123.5,
+      "sizeRaw": "1L",
+      "unitPrice": 123.5,
+      "outlier": null,
+      "url": "https://www.hyperone.com.eg/en/900-6222000506014"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "hyperone",
+        "price": 123.5,
+        "sizeRaw": "1L",
+        "unitPrice": 123.5,
+        "outlier": null,
+        "url": "https://www.hyperone.com.eg/en/900-6222000506014"
+      },
+      {
+        "shop": "spinneys",
+        "price": 123.5,
+        "sizeRaw": "1 L",
+        "unitPrice": 123.5,
+        "outlier": null,
+        "url": "https://spinneys-egypt.com/en/product/crystal-sunflower-oil-1l"
+      },
+      {
+        "shop": "amazon",
+        "price": 201,
+        "sizeRaw": "1 Liter",
+        "unitPrice": 201,
+        "outlier": "out-of-stock",
+        "url": "https://www.amazon.eg/dp/B00TB9CIN8"
+      }
+    ],
+    "unsized": []
+  },
+  {
+    "family": "dew downy valley",
+    "unit": "l",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "spinneys",
+      "price": 99.95,
+      "sizeRaw": "1 L",
+      "unitPrice": 99.95,
+      "outlier": null,
+      "url": "https://spinneys-egypt.com/en/product/downy-fabric-softener-valley-dew-1l"
+    },
+    "cheapestUnit": {
+      "shop": "spinneys",
+      "price": 99.95,
+      "sizeRaw": "1 L",
+      "unitPrice": 99.95,
+      "outlier": null,
+      "url": "https://spinneys-egypt.com/en/product/downy-fabric-softener-valley-dew-1l"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "spinneys",
+        "price": 99.95,
+        "sizeRaw": "1 L",
+        "unitPrice": 99.95,
+        "outlier": null,
+        "url": "https://spinneys-egypt.com/en/product/downy-fabric-softener-valley-dew-1l"
+      },
+      {
+        "shop": "hyperone",
+        "price": 99.96,
+        "sizeRaw": "1L",
+        "unitPrice": 99.96,
+        "outlier": null,
+        "url": "https://www.hyperone.com.eg/en/1-5413149637924"
+      },
+      {
+        "shop": "metro",
+        "price": 112.95,
+        "sizeRaw": "1l",
+        "unitPrice": 112.95,
+        "outlier": null,
+        "url": "https://www.metro-markets.com/product/Downy-Fabric-Softener-Valley-Dew--1l/11312"
+      },
+      {
+        "shop": "amazon",
+        "price": 190,
+        "sizeRaw": "1 L",
+        "unitPrice": 190,
+        "outlier": null,
+        "url": "https://www.amazon.eg/dp/B07MTZYGZ7"
+      },
+      {
+        "shop": "noon",
+        "price": 200,
+        "sizeRaw": "1L",
+        "unitPrice": 200,
+        "outlier": null,
+        "url": "https://www.noon.com/egypt-en/downy-fabric-softener-valley-dew-1l/Z5BC3CE9273E0D5503BF5Z/p/"
+      }
+    ],
+    "unsized": []
+  },
+  {
+    "family": "juhayna",
+    "unit": "l",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "hyperone",
+      "price": 50.95,
+      "sizeRaw": "1L",
+      "unitPrice": 50.95,
+      "outlier": null,
+      "url": "https://www.hyperone.com.eg/en/1-6223000350065"
+    },
+    "cheapestUnit": {
+      "shop": "hyperone",
+      "price": 50.95,
+      "sizeRaw": "1L",
+      "unitPrice": 50.95,
+      "outlier": null,
+      "url": "https://www.hyperone.com.eg/en/1-6223000350065"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "hyperone",
+        "price": 50.95,
+        "sizeRaw": "1L",
+        "unitPrice": 50.95,
+        "outlier": null,
+        "url": "https://www.hyperone.com.eg/en/1-6223000350065"
+      },
+      {
+        "shop": "noon",
+        "price": 535,
+        "sizeRaw": "6 x 1L",
+        "unitPrice": 89.17,
+        "outlier": "different-pack",
+        "url": "https://www.noon.com/egypt-en/juhayna-full-cream-milk-1l-pack-of-6/Z58177927D0E600650B03Z/p/"
+      }
+    ],
+    "unsized": []
+  },
+  {
+    "family": "persil",
+    "unit": "kg",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "noon",
+      "price": 523.45,
+      "sizeRaw": "8KG",
+      "unitPrice": 65.43,
+      "outlier": null,
+      "url": "https://www.noon.com/egypt-en/automatic-powder-detergent-8kg-mainstream-28-washloads/Z1775D931A8171C64D364Z/p/"
+    },
+    "cheapestUnit": {
+      "shop": "noon",
+      "price": 523.45,
+      "sizeRaw": "8KG",
+      "unitPrice": 65.43,
+      "outlier": null,
+      "url": "https://www.noon.com/egypt-en/automatic-powder-detergent-8kg-mainstream-28-washloads/Z1775D931A8171C64D364Z/p/"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "noon",
+        "price": 523.45,
+        "sizeRaw": "8KG",
+        "unitPrice": 65.43,
+        "outlier": null,
+        "url": "https://www.noon.com/egypt-en/automatic-powder-detergent-8kg-mainstream-28-washloads/Z1775D931A8171C64D364Z/p/"
+      },
+      {
+        "shop": "amazon",
+        "price": 779.98,
+        "sizeRaw": "8 kg",
+        "unitPrice": 97.5,
+        "outlier": null,
+        "url": "https://www.amazon.eg/dp/B08WJPYG22"
+      },
+      {
+        "shop": "noon",
+        "price": 2417.94,
+        "sizeRaw": "8 kg",
+        "unitPrice": 302.24,
+        "outlier": "third-party-seller",
+        "url": "https://www.noon.com/egypt-en/persil-washing-powder-for-automatic-washing-machines-8-kg/ZDE8A348808CC37492E3EZ/p/"
+      }
+    ],
+    "unsized": []
+  }
+]
