@@ -513,10 +513,27 @@ export function sizesOf(title: string): string[] {
  * the whole title; model codes and variants are read from what is left after the
  * sizes and the words that only say what kind of thing it is are taken out.
  */
+/** Arabic script, including the Arabic-Indic digits that sit inside the same block. */
+const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+/g
+
+/**
+ * A shop's own-language name for the same product is a translation, not a variant.
+ *
+ * "Crystal Sunflower Oil - 5 Liter (كريستال زيت عباد الشمس 5 لتر)" and "Crystal Sunflower Oil -
+ * 5 Liter" are one product: the bracket is the shop telling an Arabic reader what the row says,
+ * and every one of its words would otherwise become a fingerprint token and split the product in
+ * two. Dropped only when a Latin title is left behind, so a catalogue that names its products in
+ * Arabic alone still has a name to read.
+ */
+function dropTranslation(title: string): string {
+  if (!/\p{Script=Latin}/u.test(title)) return title
+  return title.replace(ARABIC_SCRIPT, ' ')
+}
+
 export function productIdentity(title: string): Identity {
   // "with touch of downy" is how two shops say the same variant: the fingerprint word is
   // "downy", and the phrase in front of it is the copywriter's, not a second product.
-  const t = norm(title.replace(/\btouch\s+of\b/gi, ' '))
+  const t = norm(dropTranslation(title).replace(/\btouch\s+of\b/gi, ' '))
   const brand = BRANDS.find(([re]) => re.test(t))?.[1] ?? null
   const sizes = sizesOf(t)
   const rest = t.replace(SIZE_RE, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ')

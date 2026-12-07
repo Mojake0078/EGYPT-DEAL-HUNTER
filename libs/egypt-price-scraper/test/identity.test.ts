@@ -211,3 +211,28 @@ test('identity: "antiperspirant roll on" is the same stick as "roll on"', () => 
     true,
   )
 })
+
+test("identity: a shop's own-language name in brackets is not a variant", () => {
+  // Kheir Zaman's catalogue names the product in Arabic. Written beside the English title, every
+  // Arabic word became a fingerprint token and the row sat alone while the same oil at Carrefour
+  // sat alone beside it. The bracket is a translation, and a translation is not a variant.
+  const withBracket = productIdentity('Crystal Sunflower Oil - 5 Liter (كريستال زيت عباد الشمس 5 لتر)')
+  const plain = productIdentity('Crystal Sunflower Oil - 5 Liter')
+  assert.equal(withBracket.key, plain.key)
+  assert.equal(sameProduct(withBracket, plain), true)
+})
+
+test('identity: no Arabic word ever reaches the key as a variant', () => {
+  const id = productIdentity('Crystal Corn Oil - 3.5 Liter (كريستال زيت ذرة 3.5 لتر)')
+  assert.doesNotMatch(String(id.key), /[\u0600-\u06FF]/)
+  assert.deepEqual(id.variants, [])
+})
+
+test('identity: an Arabic-only title has no key, and says so instead of guessing', () => {
+  // The parser reads Latin brand, size and kind words; an Arabic-only name has none of them, so
+  // the row is not confident and cannot enter a comparison. That is the honest outcome, and it is
+  // why the English title is the one that goes in the key and the shop's own name goes in the note.
+  const id = productIdentity('كريستال زيت ذرة 1.6 لتر')
+  assert.equal(id.key, null)
+  assert.equal(id.confident, false)
+})
