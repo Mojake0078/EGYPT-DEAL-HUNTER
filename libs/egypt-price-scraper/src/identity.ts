@@ -1,0 +1,564 @@
+/**
+ * What product a price is for.
+ *
+ * A price comparison answers one question: what does this exact thing cost at
+ * each shop. Two shops' prices are comparable only when both are for the same
+ * product, and a title like "Samsung 55 inch TV" is not the product: the U8000H,
+ * the Mini LED and the QLED are three different televisions at three prices.
+ *
+ * So a listing is reduced to an identity: brand, model code, size and variant.
+ * Two listings are the same product only when those agree. When they cannot be
+ * determined the listing still has a price, but it is one shop's price for an
+ * unidentified product and it belongs in no comparison.
+ */
+
+/** Brands as the shops write them. Longest first, so "head & shoulders" wins over a shorter brand inside it. */
+const BRANDS: [RegExp, string][] = [
+  [/head\s*&\s*shoulders|head and shoulders/, 'head & shoulders'],
+  [/oral[- ]?b/, 'oral-b'],
+  [/samsung/, 'samsung'],
+  [/apple|iphone|ipad/, 'apple'],
+  [/xiaomi|redmi|poco/, 'xiaomi'],
+  [/\blg\b/, 'lg'],
+  [/philips/, 'philips'],
+  [/anker/, 'anker'],
+  [/tefal/, 'tefal'],
+  [/\bjbl\b/, 'jbl'],
+  [/logitech/, 'logitech'],
+  [/colgate/, 'colgate'],
+  [/vaseline/, 'vaseline'],
+  [/nivea/, 'nivea'],
+  [/ariel/, 'ariel'],
+  [/persil/, 'persil'],
+  [/downy/, 'downy'],
+  [/juhayna/, 'juhayna'],
+  [/domty/, 'domty'],
+  // Samsung sells "Crystal UHD" panels, so the oil brand needs its product next to it.
+  [/crystal(?=[^.!]{0,30}(?:sunflower|oil|ghee|rice))/, 'crystal'],
+  [/tornado/, 'tornado'],
+  [/braun/, 'braun'],
+  [/bosch/, 'bosch'],
+  [/sensodyne/, 'sensodyne'],
+  [/pantene/, 'pantene'],
+  [/dettol/, 'dettol'],
+  [/clorox/, 'clorox'],
+]
+
+/** A quantity and its unit: "8kg", "1 L", "43 inch", "20000 mAh", "400ml". */
+const SIZE_RE =
+  /(\d+(?:[.,]\d+)?)[\s-]*(kg|kgs?|kilogram(?:s)?|g|gr|gram(?:s)?|l|lt|liter(?:s)?|litre(?:s)?|ml|cm|mm|inch(?:es)?|"|\u201d|\u2033|mah|w|watt(?:s)?|gb|tb)(?!\w)/gi
+const UNIT: Record<string, string> = {
+  kg: 'kg',
+  kgs: 'kg',
+  kilogram: 'kg',
+  kilograms: 'kg',
+  g: 'g',
+  gr: 'g',
+  gram: 'g',
+  grams: 'g',
+  l: 'l',
+  lt: 'l',
+  liter: 'l',
+  liters: 'l',
+  litre: 'l',
+  litres: 'l',
+  ml: 'ml',
+  cm: 'cm',
+  mm: 'mm',
+  inch: 'inch',
+  inches: 'inch',
+  '"': 'inch',
+  '\u201d': 'inch',
+  '\u2033': 'inch',
+  mah: 'mah',
+  w: 'w',
+  watt: 'w',
+  watts: 'w',
+  gb: 'gb',
+  tb: 'tb',
+}
+
+/** Words that say what kind of thing it is, not which one. They never separate two listings. */
+const NOISE = new Set([
+  'the',
+  'a',
+  'an',
+  'and',
+  'with',
+  'for',
+  'of',
+  'in',
+  'by',
+  'to',
+  'from',
+  'on',
+  'or',
+  'new',
+  'model',
+  'series',
+  'version',
+  'international',
+  'warranty',
+  'egypt',
+  'original',
+  'genuine',
+  'tv',
+  'television',
+  'smart',
+  'led',
+  'lcd',
+  'uhd',
+  'fhd',
+  'hd',
+  'full',
+  '4k',
+  '8k',
+  'resolution',
+  'crystal',
+  'vision',
+  'ai',
+  'companion',
+  'processor',
+  'hdr10',
+  'motion',
+  'xcelerator',
+  'screen',
+  'receiver',
+  'built',
+  'builtin',
+  'built-in',
+  'digital',
+  'analog',
+  'inch',
+  'inches',
+  'size',
+  'steam',
+  'iron',
+  'watt',
+  'watts',
+  'soleplate',
+  'variable',
+  'setting',
+  'continuous',
+  'flow',
+  'grams',
+  'minute',
+  'boost',
+  'thin',
+  'light',
+  'fabrics',
+  'hz',
+  'easy',
+  'speed',
+  'non',
+  'stick',
+  'body',
+  'lotion',
+  'skin',
+  'care',
+  'moisturizing',
+  'moisturising',
+  'ml',
+  'power',
+  'bank',
+  'portable',
+  'charger',
+  'charging',
+  'fast',
+  'port',
+  'ports',
+  'cable',
+  'cables',
+  'built-in',
+  'integrated',
+  'wired',
+  'wireless',
+  'bluetooth',
+  'speaker',
+  'waterproof',
+  'battery',
+  'pack',
+  'pcs',
+  'piece',
+  'pieces',
+  'count',
+  'bundle',
+  'multipack',
+  'unit',
+  'single',
+  'dual',
+  'sim',
+  'toothpaste',
+  'whitening',
+  'strips',
+  'longer',
+  'lasting',
+  'cooling',
+  'anticavity',
+  'mint',
+  'flavored',
+  'flavoured',
+  'teeth',
+  'stains',
+  'remove',
+  'restore',
+  'natural',
+  'whiteness',
+  'powder',
+  'automatic',
+  'detergent',
+  'laundry',
+  'washing',
+  'fabric',
+  'softener',
+  'liquid',
+  'gel',
+  'milk',
+  'cheese',
+  'oil',
+  'sunflower',
+  'food',
+  'drink',
+  'beverage',
+  'fresh',
+  'long',
+  'life',
+  'shampoo',
+  'anti',
+  'dandruff',
+  'hair',
+  'scalp',
+  'shower',
+  'gel',
+  'soap',
+  'bar',
+  'game',
+  'gaming',
+  'mouse',
+  'keyboard',
+  'rgb',
+  'lightsync',
+  'sensor',
+  'button',
+  'buttons',
+  'phone',
+  'smartphone',
+  'mobile',
+  'gb',
+  'ram',
+  'storage',
+  '5g',
+  '4g',
+  'lte',
+  'dual-sim',
+  'blender',
+  'fryer',
+  'air',
+  'microwave',
+  'solo',
+  'grill',
+  'oven',
+  'fan',
+  'stand',
+  'blades',
+  'speed',
+  'speeds',
+  'adjustable',
+  'height',
+  'remote',
+  'control',
+  'scent',
+  'flavour',
+  'flavor',
+  'fragrance',
+  'litre',
+  'liter',
+  'dpi',
+  'programmable',
+  'memory',
+  'on-board',
+  'board',
+  'lighting',
+  'customizable',
+  'customisable',
+  'mac',
+  'pc',
+  'water',
+  'resistant',
+  'black',
+  'white',
+  'blue',
+  'red',
+  'silver',
+  'grey',
+  'gray',
+  'green',
+  'pink',
+  'purple',
+  'gold',
+  'beige',
+  'navy',
+  'midnight',
+  'ultramarine',
+  'graphite',
+  'titanium',
+  'titan',
+  'squad',
+])
+
+/**
+ * Words that name a variant of the same product: a scent, a flavour, a formula.
+ * Marketing words ("Mini LED", "QLED", "Advanced") are not here on purpose: shops
+ * use them loosely, and a variant that splits a real comparison is worse than one
+ * that leaves two listings apart.
+ */
+const VARIANT = new Set([
+  'lavender',
+  'bukhoor',
+  'downy',
+  'freshness',
+  'valley',
+  'dew',
+  'aloe',
+  'soothe',
+  'cocoa',
+  'radiant',
+  'charcoal',
+  'bamboo',
+  'ultrafreeze',
+  'lemon',
+  'orange',
+  'tea',
+  'mango',
+  'vanilla',
+  'coconut',
+  'shea',
+  'honey',
+  'menthol',
+  'herbal',
+  'argan',
+  'silk',
+  'smooth',
+  'silky',
+  'protein',
+  'sensitive',
+  'complete',
+  'protect',
+  'pump',
+  'cavity',
+  'full',
+  'cream',
+  'skimmed',
+  'lactose',
+  'optic',
+  'classic',
+])
+
+/** A model code: letters and digits together ("UA43F6000FUXEG", "U8000H", "GC1742/46", "A56"). */
+const MODEL_RE = /[a-z]{0,4}\d{1,}[a-z0-9]*(?:[\/-][a-z0-9]+)*/gi
+/** A year in a title is not a model. */
+const YEAR = /^(19|20)\d{2}$/
+/** A number with a spec abbreviation after it is a measurement, not a model code: "8000DPI", "50HZ". */
+const SPEC_TAIL = /^\d+[A-Z]+$/
+const SPECS = new Set([
+  'DPI',
+  'HZ',
+  'BTU',
+  'MP',
+  'FPS',
+  'RPM',
+  'LM',
+  'LUMENS',
+  'W',
+  'MAH',
+  'GB',
+  'TB',
+  'ML',
+  'KG',
+  'MM',
+  'CM',
+  'K',
+  'IN',
+  'P',
+])
+
+export interface Identity {
+  /** The shop's brand name, normalised, or null when the title never names one. */
+  brand: string | null
+  /** Model codes as written, uppercased, without the sizes. */
+  models: string[]
+  /** Quantities with their units, as "8kg", "1l", "43inch", "20000mah". */
+  sizes: string[]
+  /** Variant words (scent, formula, range) that name which version of the product this is. */
+  variants: string[]
+  /** True only when the brand and something that identifies the product were both found. */
+  confident: boolean
+  /** A stable key for grouping: two listings share it only when they are the same product. */
+  key: string | null
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u00d7]/g, 'x')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** Sizes in a title, normalised so "8 KG", "8Kg" and "8kg" are one size. */
+export function sizesOf(title: string): string[] {
+  const out = new Set<string>()
+  for (const m of norm(title).matchAll(SIZE_RE)) {
+    const unit = UNIT[m[2].toLowerCase()]
+    if (!unit) continue
+    const n = Number(m[1].replace(',', '.'))
+    if (!Number.isFinite(n)) continue
+    out.add(`${n}${unit}`)
+  }
+  // Egyptian grocery titles write kilograms as "8K" ("Ariel ... 8K"), but "4K" in a
+  // television title is a resolution, so a bare K is only a kilogram next to a grocery.
+  if (/detergent|powder|laundry|milk|oil|rice|cheese|sugar|ghee|softener|shampoo/i.test(title)) {
+    for (const m of norm(title).matchAll(/(\d+(?:[.,]\d+)?)\s*k(?!\w)/gi))
+      out.add(`${Number(m[1].replace(',', '.'))}kg`)
+  }
+  return [...out].sort()
+}
+
+/**
+ * The identity of the product a title names. `brand` and the sizes are read from
+ * the whole title; model codes and variants are read from what is left after the
+ * sizes and the words that only say what kind of thing it is are taken out.
+ */
+export function productIdentity(title: string): Identity {
+  const t = norm(title)
+  const brand = BRANDS.find(([re]) => re.test(t))?.[1] ?? null
+  const sizes = sizesOf(t)
+  const rest = t.replace(SIZE_RE, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ')
+
+  const models = new Set<string>()
+  for (const m of rest.matchAll(MODEL_RE)) {
+    const tok = m[0].toUpperCase()
+    if (tok.length < 3 || YEAR.test(tok)) continue
+    if (!/[A-Z]/.test(tok) || !/\d/.test(tok)) continue
+    if (SPEC_TAIL.test(tok) && SPECS.has(tok.replace(/^\d+/, ''))) continue
+    models.add(tok)
+  }
+
+  const words = rest.split(' ').filter(Boolean)
+  const variants = new Set<string>()
+  const fingerprint = new Set<string>()
+  for (const w of words) {
+    if (NOISE.has(w)) continue
+    if (VARIANT.has(w)) variants.add(w)
+    if (/^\d+$/.test(w)) continue
+    // Brand words are not part of what makes this listing different from another of the same brand.
+    if (brand && w.replace(/[^a-z]/g, '') === brand.replace(/[^a-z]/g, '')) continue
+    if ([...models].some((m) => m.toLowerCase().includes(w) || w.includes(m.toLowerCase()))) continue
+    fingerprint.add(w)
+  }
+
+  const modelList = [...models].sort()
+  const variantList = [...variants].sort()
+  const fpList = [...fingerprint].sort()
+  // A model code identifies the product even when the title never names the brand.
+  const confident = (brand != null || modelList.length > 0) && (modelList.length > 0 || fpList.length > 0)
+  const key = confident
+    ? [
+        brand,
+        modelList.join('+') || '-',
+        variantList.join('+') || '-',
+        sizes.join('+') || '-',
+        fpList.join('+') || '-',
+      ].join('|')
+    : null
+  return { brand, models: modelList, sizes, variants: variantList, confident, key }
+}
+
+/** Does one model code name the same model as the other? "UA43F6000FUXEG" and "43F6000F" do. */
+function modelsOverlap(a: string, b: string): boolean {
+  const [x, y] = [a.toLowerCase(), b.toLowerCase()]
+  if (x === y) return true
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x]
+  return short.length >= 4 && long.includes(short)
+}
+
+/**
+ * Two sizes of the same unit disagree only when they have nothing in common.
+ * "43 inch" against "43 inch and a 26-63 inch wall mount" is the same television
+ * sold with a gift; "43 inch" against "55 inch" is two televisions.
+ */
+function sizesConflict(a: string[], b: string[]): boolean {
+  const byUnit = (list: string[]) => {
+    const m = new Map<string, Set<string>>()
+    for (const s of list) {
+      const unit = s.replace(/^[\d.]+/, '')
+      if (!m.has(unit)) m.set(unit, new Set())
+      m.get(unit)!.add(s.replace(unit, ''))
+    }
+    return m
+  }
+  const [x, y] = [byUnit(a), byUnit(b)]
+  for (const [unit, values] of x) {
+    const other = y.get(unit)
+    if (!other) continue
+    if (![...values].some((v) => other.has(v))) return true
+  }
+  return false
+}
+
+/**
+ * Are these two listings the same product?
+ *
+ * Both must name the brand. Either both carry a model code and the codes agree,
+ * or neither does and their remaining words agree; one with a code and one
+ * without is not a match, because the code is exactly what tells them apart.
+ * A disagreement about a size of the same unit, or about a variant word, means
+ * two products even when the model code looks the same.
+ */
+export function sameProduct(a: Identity, b: Identity): boolean {
+  if (!a.confident || !b.confident) return false
+  // A title that never names the brand can still name the model ("UA55U8000HUXEG"),
+  // and a long model code is the product. One unknown brand may pair on that; two
+  // different known brands never do.
+  const strongModel = a.models.some((m) =>
+    b.models.some((n) => {
+      const [x, y] = [m.toLowerCase(), n.toLowerCase()]
+      const [short, long] = x.length <= y.length ? [x, y] : [y, x]
+      return short.length >= 6 && long.includes(short)
+    }),
+  )
+  if (a.brand && b.brand && a.brand !== b.brand) return false
+  if ((!a.brand || !b.brand) && !strongModel) return false
+  if (sizesConflict(a.sizes, b.sizes)) return false
+  const bothModels = a.models.length > 0 && b.models.length > 0
+  const noModels = a.models.length === 0 && b.models.length === 0
+  if (bothModels) {
+    if (!a.models.some((m) => b.models.some((n) => modelsOverlap(m, n)))) return false
+    return a.variants.join('+') === b.variants.join('+')
+  }
+  if (noModels) {
+    if (a.variants.join('+') !== b.variants.join('+')) return false
+    return a.key === b.key
+  }
+  return false
+}
+
+/**
+ * Group listings by the product they are for. A group of one is a price with
+ * nothing to compare it to, which is the honest result for a shop that stocks a
+ * model no other shop carries.
+ */
+export function groupByProduct<T extends { title: string }>(items: T[]): T[][] {
+  const groups: { ids: Identity[]; items: T[] }[] = []
+  for (const item of items) {
+    const id = productIdentity(item.title)
+    const home = groups.find((g) => g.ids.some((other) => sameProduct(id, other)))
+    if (home) {
+      home.items.push(item)
+      home.ids.push(id)
+    } else {
+      groups.push({ ids: [id], items: [item] })
+    }
+  }
+  return groups.map((g) => g.items)
+}
