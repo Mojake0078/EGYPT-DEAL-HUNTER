@@ -139,6 +139,26 @@ comparison should refuse to rank across layers without saying so. The outlier mo
 already detects one case of it - a marketplace seller at three times the shop's own price -
 but it detects it as an anomaly rather than as a property of the row.
 
+## Per-shop layer, measured on the grocery shops (7 Dec, 04:19-04:21)
+
+| Shop | What its product page carries | Layer |
+| --- | --- | --- |
+| Spinneys | no `seller` field, no "Sold by" line | the shop's own offer |
+| Metro | no `seller` field, no "Sold by" line | the shop's own offer |
+| Carrefour (`carrefouregypt.com/mafegy`) | no `seller` field, no "Sold by" line, every product URL carries `sellerId=0000` | the shop's own offer |
+| Noon | `seller` field present and different per listing | **mixed**: the shop's own offer and marketplace sellers |
+
+Noon, same product, same minute: **Crystal Sunflower Oil 1.6 L at 211.10 sold by "noon
+Grocery", and at 340 sold by "Baladi"**. Two layers, one product, a 61% gap. Spinneys has
+the same 1.6 L at 196.95 on its own page.
+
+Caveat on Carrefour: one product page was opened (Crystal 2.2 L, EGP 252) and the URL
+pattern read across the search results; not all seven prices were re-opened.
+
+So the mixing is not theoretical and it is not spread evenly: three of these four shops are
+single-layer and Noon is not. A comparison can rank Spinneys against Metro against
+Carrefour as shop offers; the moment Noon is in the row it has to say which seller.
+
 ## What this leaves
 
 Identity stays where it is: brand list, model code, size and variant, read from the title.
