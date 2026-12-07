@@ -11,6 +11,13 @@ import { productIdentity, sameProduct, type Identity } from '../libs/egypt-price
 import { classifyOffer } from '../libs/egypt-price-scraper/src/outlier.js'
 import { partitionRows } from '../libs/egypt-price-scraper/src/ledger-rows.js'
 import {
+  ageHours,
+  markStaleReads,
+  offerCoverage,
+  STALE_AFTER_HOURS,
+  type Offer,
+} from '../libs/egypt-price-scraper/src/offers.js'
+import {
   displayUnitPrice,
   familyOf,
   isUnitComparable,
@@ -36,13 +43,30 @@ const read = readFileSync(SRC, 'utf8')
   .split('\n')
   .map((l) => JSON.parse(l))
 
+// A read that disagrees with an earlier read of the same URL is not a price: one of the
+// two came from a cache, and from here there is no telling which. The older one goes.
+const { fresh, stale } = markStaleReads(read as ((typeof read)[number] & { offer?: Offer | null })[])
+
 // A row without a page is refused with a reason and written down. Filtering it out
 // silently makes a price with no source look like a price that was never offered.
-const { accepted: rows, rejected } = partitionRows(read)
+const { accepted: rows, rejected } = partitionRows(fresh)
+const staleRejected = stale.map((s) => ({
+  reason: 'stale' as const,
+  shop: s.row.shop ?? null,
+  price: s.row.price ?? null,
+  query: s.row.q ?? null,
+  row: { ...s.row, why: s.why },
+}))
+const allRejected = [...rejected, ...staleRejected]
 writeFileSync(
   'data/rejected.jsonl',
-  rejected.map((r) => JSON.stringify(r)).join('\n') + (rejected.length ? '\n' : ''),
+  allRejected.map((r) => JSON.stringify(r)).join('\n') + (allRejected.length ? '\n' : ''),
 )
+
+// The offer filter only fires where a shop publishes an offer, so how much of it is
+// armed is a measured number, printed with the build, not a claim.
+const coverage = offerCoverage(read as Parameters<typeof offerCoverage>[0])
+const tooOld = rows.filter((r) => (ageHours(r.at) ?? 0) > STALE_AFTER_HOURS).length
 
 const out = rows.map((r) => {
   const id = productIdentity(r.productTitle)
@@ -198,7 +222,10 @@ const comparisons = clusters.filter((c) => c.shops.size >= 2)
 console.log(
   JSON.stringify({
     rows: out.length,
-    rejected: rejected.map((r) => `${r.reason}: ${r.shop} ${r.price ?? ''} ${r.query ?? ''}`.trim()),
+    rejected: allRejected.map((r) => `${r.reason}: ${r.shop} ${r.price ?? ''} ${r.query ?? ''}`.trim()),
+    stale: stale.length,
+    offerFilter: `${coverage.either} of ${coverage.shops} shops publish a discount or an offer end (discount ${coverage.discount}, end ${coverage.endsAt})`,
+    olderThanHours: `${tooOld} rows older than ${STALE_AFTER_HOURS}h`,
     byStatus,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,

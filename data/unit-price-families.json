@@ -1,47 +1,5 @@
 [
   {
-    "family": "ariel bukhoor",
-    "unit": "kg",
-    "packSizes": 2,
-    "cheapestPack": {
-      "shop": "amazon",
-      "price": 389.99,
-      "sizeRaw": "4.5 KG",
-      "unitPrice": 86.66,
-      "outlier": null,
-      "url": "https://www.amazon.eg/dp/B0G6DJLR4K"
-    },
-    "cheapestUnit": {
-      "shop": "amazon",
-      "price": 479,
-      "sizeRaw": "8 KG",
-      "unitPrice": 59.88,
-      "outlier": null,
-      "url": "https://www.amazon.eg/dp/B0G6DJ1191"
-    },
-    "packTrapPct": 44.7,
-    "unitRanked": [
-      {
-        "shop": "amazon",
-        "price": 479,
-        "sizeRaw": "8 KG",
-        "unitPrice": 59.88,
-        "outlier": null,
-        "url": "https://www.amazon.eg/dp/B0G6DJ1191"
-      },
-      {
-        "shop": "amazon",
-        "price": 389.99,
-        "sizeRaw": "4.5 KG",
-        "unitPrice": 86.66,
-        "outlier": null,
-        "url": "https://www.amazon.eg/dp/B0G6DJLR4K"
-      }
-    ],
-    "unsized": [],
-    "excluded": []
-  },
-  {
     "family": "ariel lavender",
     "unit": "kg",
     "packSizes": 4,
@@ -103,7 +61,7 @@
   {
     "family": "crystal",
     "unit": "l",
-    "packSizes": 3,
+    "packSizes": 2,
     "cheapestPack": {
       "shop": "hyperone",
       "price": 123.5,
@@ -140,16 +98,7 @@
       }
     ],
     "unsized": [],
-    "excluded": [
-      {
-        "shop": "amazon",
-        "price": 201,
-        "sizeRaw": "1 Liter",
-        "kind": "out-of-stock",
-        "why": "the page says out of stock, so the price cannot be paid",
-        "url": "https://www.amazon.eg/dp/B00TB9CIN8"
-      }
-    ]
+    "excluded": []
   },
   {
     "family": "dew downy valley",
