@@ -6,10 +6,15 @@
  * far the evidence goes, so a report can quote the VERIFIED rows and say what the
  * rest are instead of printing them all the same.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { productIdentity, sameProduct, type Identity } from '../libs/egypt-price-scraper/src/identity.js'
 import { classifyOffer } from '../libs/egypt-price-scraper/src/outlier.js'
 import { partitionRows } from '../libs/egypt-price-scraper/src/ledger-rows.js'
+import {
+  describeAnswers,
+  sourceReport,
+  type SourceLine,
+} from '../libs/egypt-price-scraper/src/source-report.js'
 import {
   displayUnitPrice,
   familyOf,
@@ -22,6 +27,8 @@ import {
 
 const SRC = process.argv[2] ?? '/downloads/sweep/ledger.jsonl'
 const OUT = process.argv[3] ?? 'data/ledger.jsonl'
+/** What each shop answered during the sweep. Prices without it cannot say which shops were silent. */
+const STATUS_SRC = process.argv[4] ?? '/downloads/sweep/sources.jsonl'
 
 /** Reads that disagree with an independent read of the same page. Kept explicit: a conflict is not averaged. */
 const CONFLICTS: { shop: string; match: RegExp; other: string; note: string }[] = []
@@ -114,6 +121,23 @@ const SHOP_NAME: Record<string, string> = {
   elbadr: 'Elbadr',
   kimostore: 'Kimostore',
 }
+// A shop that blocked us and a shop that had nothing both leave no rows. The sweep's
+// answer file is what keeps them apart, and a build with no answer file says so rather
+// than letting a silent shop pass for an empty one.
+const sourceLines: SourceLine[] = existsSync(STATUS_SRC)
+  ? readFileSync(STATUS_SRC, 'utf8')
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l))
+  : []
+const answers = sourceReport(sourceLines, Object.keys(SHOP_NAME))
+writeFileSync(
+  'data/blocked.jsonl',
+  [...answers.blocked, ...answers.failed].map((a) => JSON.stringify(a)).join('\n') +
+    (answers.blocked.length + answers.failed.length ? '\n' : ''),
+)
+
 const verdicts = new Map<number, ReturnType<typeof classifyOffer>>()
 out.forEach((r, i) => {
   verdicts.set(
@@ -202,6 +226,9 @@ console.log(
     byStatus,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,
+    answers: sourceLines.length
+      ? describeAnswers(answers)
+      : `not recorded - no answer file at ${STATUS_SRC}, so a shop missing from the ledger could be a block`,
   }),
 )
 const sizedByShop = out.reduce<Record<string, number>>(
