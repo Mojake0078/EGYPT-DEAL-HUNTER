@@ -99,6 +99,8 @@ const NOISE = new Set([
   'series',
   'version',
   'international',
+  // A market label, like "international": the same handset sold as "Global Version".
+  'global',
   'warranty',
   'egypt',
   'original',
@@ -530,10 +532,22 @@ function dropTranslation(title: string): string {
   return title.replace(ARABIC_SCRIPT, ' ')
 }
 
+/**
+ * "5G" in a phone title is a network, not five grams. The size reader matches a number and a
+ * unit, and G is grams, so an iPhone's key carried "5g" as a size and the same handset at two
+ * shops got two keys. Stripped only where the title names a phone or a network, so "5 g" of
+ * coffee keeps its weight.
+ */
+const NETWORK = /\b[2345]\s?g\b/gi
+const PHONE = /\b(sim|lte|ram|iphone|galaxy|redmi|poco|infinix|realme|oppo|vivo|nokia|honor|smartphone|mobile|tablet)\b/i
+function dropNetworkSpecs(title: string): string {
+  return PHONE.test(title) ? title.replace(NETWORK, ' ') : title
+}
+
 export function productIdentity(title: string): Identity {
   // "with touch of downy" is how two shops say the same variant: the fingerprint word is
   // "downy", and the phrase in front of it is the copywriter's, not a second product.
-  const t = norm(dropTranslation(title).replace(/\btouch\s+of\b/gi, ' '))
+  const t = norm(dropNetworkSpecs(dropTranslation(title)).replace(/\btouch\s+of\b/gi, ' '))
   const brand = BRANDS.find(([re]) => re.test(t))?.[1] ?? null
   const sizes = sizesOf(t)
   const rest = t.replace(SIZE_RE, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ')

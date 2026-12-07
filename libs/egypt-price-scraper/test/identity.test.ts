@@ -236,3 +236,23 @@ test('identity: an Arabic-only title has no key, and says so instead of guessing
   assert.equal(id.key, null)
   assert.equal(id.confident, false)
 })
+
+test('identity: 5G is a network, not five grams', () => {
+  // The size reader matches a number and a unit, and G is grams, so the iPhone's key carried
+  // "5g" as a size and the same handset at two shops got two keys.
+  const btech = productIdentity('Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine')
+  const dream = productIdentity('Apple iPhone 16 - 8GB / 128GB / Black')
+  assert.deepEqual(btech.sizes, ['128gb', '8gb'])
+  assert.equal(sameProduct(btech, dream), true)
+})
+
+test('identity: five grams of coffee is still five grams', () => {
+  const id = productIdentity('Nescafe Gold Sachet 5 g')
+  assert.deepEqual(id.sizes, ['5g'])
+})
+
+test('identity: "global version" is a market label, not a variant', () => {
+  const global = productIdentity('Redmi Note 14 Pro 4G Ocean Blue 8GB RAM 256GB - Global Version')
+  const plain = productIdentity('Xiaomi Redmi Note 14 Pro , 256 GB , 8 GB , 4G LTE , Dual-SIM - Ocean')
+  assert.equal(sameProduct(global, plain), true)
+})
