@@ -64,12 +64,31 @@ const out = rows.map((r) => {
 
 // Judge each offer, then judge again with the median of its product so that a
 // marketplace seller can be measured against what the shop itself charges.
-const SHOP_NAME: Record<string, string> = { noon: 'Noon', amazon: 'Amazon.eg', metro: 'Metro', spinneys: 'Spinneys', hyperone: 'HyperOne', btech: 'B.TECH', raya: 'Raya', dream2000: 'Dream2000', homzmart: 'Homzmart', elbadr: 'Elbadr', kimostore: 'Kimostore' }
+const SHOP_NAME: Record<string, string> = {
+  noon: 'Noon',
+  amazon: 'Amazon.eg',
+  metro: 'Metro',
+  spinneys: 'Spinneys',
+  hyperone: 'HyperOne',
+  btech: 'B.TECH',
+  raya: 'Raya',
+  dream2000: 'Dream2000',
+  homzmart: 'Homzmart',
+  elbadr: 'Elbadr',
+  kimostore: 'Kimostore',
+}
 const verdicts = new Map<number, ReturnType<typeof classifyOffer>>()
 out.forEach((r, i) => {
   verdicts.set(
     i,
-    classifyOffer({ title: r.product, price: r.price, seller: r.seller, shopName: SHOP_NAME[r.shop] ?? r.shop, packCount: r.packCount, stock: r.stock }),
+    classifyOffer({
+      title: r.product,
+      price: r.price,
+      seller: r.seller,
+      shopName: SHOP_NAME[r.shop] ?? r.shop,
+      packCount: r.packCount,
+      stock: r.stock,
+    }),
   )
 })
 const clustersForMedian: { key: string; idx: number[] }[] = []
@@ -90,7 +109,15 @@ for (const c of clustersForMedian) {
     const r = out[i]
     verdicts.set(
       i,
-      classifyOffer({ title: r.product, price: r.price, seller: r.seller, shopName: SHOP_NAME[r.shop] ?? r.shop, packCount: r.packCount, stock: r.stock, medianPrice: median }),
+      classifyOffer({
+        title: r.product,
+        price: r.price,
+        seller: r.seller,
+        shopName: SHOP_NAME[r.shop] ?? r.shop,
+        packCount: r.packCount,
+        stock: r.stock,
+        medianPrice: median,
+      }),
     )
   }
 }
