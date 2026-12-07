@@ -176,6 +176,14 @@ button.danger {
 .price--hit {
   color: var(--hit);
 }
+.price--stale {
+  color: var(--muted);
+}
+.card__note {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
 .price--none {
   font-size: 1rem;
   font-weight: 400;

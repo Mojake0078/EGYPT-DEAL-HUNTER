@@ -11,3 +11,6 @@ coverage/
 *.swp
 # Dev-only local copy of the scraper library (never committed)
 vendor/
+
+# Deal Radar scan output (uploaded as a CI artifact, never committed)
+reports/

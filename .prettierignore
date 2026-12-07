@@ -3,3 +3,5 @@ dist
 coverage
 package-lock.json
 *.md
+libs/egypt-price-scraper/**
+reports

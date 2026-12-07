@@ -1,0 +1,105 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { productIdentity, sameProduct, groupByProduct, sizesOf } from '../src/identity.js'
+
+const same = (a: string, b: string) => sameProduct(productIdentity(a), productIdentity(b))
+
+test('identity: the same Samsung 55" model at three shops is one product', () => {
+  const noon =
+    '55-inch Crystal UHD Smart TV U8000H with 4K resolution and Vision AI (2026) UA55U8000HUXEG black'
+  const raya = 'Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H'
+  const hyperone = 'Samsung Mini LED TV - 55 Inch - Crystal UHD 4K - Vision AI Smart - 2026 - UA55U8000HGXXP'
+  assert.ok(same(raya, hyperone))
+  assert.ok(same(noon, raya), 'a title with no brand still names the model')
+})
+
+test('identity: a different 55" Samsung is a different product', () => {
+  const u8000h = 'Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H'
+  const m70h =
+    'Samsung 55-inch Mini LED 4K Smart TV, Advanced AI Picture Engine, HDR10+, Smart Tizen OS, UA55M70HAUXEG (2026 Model)'
+  const qled = 'Samsung TV 55 inch QLED 4K Framless Built In Receiver Q55Q6F - Black / 55"'
+  assert.equal(same(u8000h, m70h), false)
+  assert.equal(same(u8000h, qled), false)
+})
+
+test('identity: a 43" and a 55" of one family are not the same television', () => {
+  const a = 'Samsung LED TV - 43 Inch - Crystal UHD - Vision AI Smart - 2026 - 43U8000H'
+  const b = 'Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H'
+  assert.equal(same(a, b), false)
+})
+
+test('identity: a television sold with a wall mount is the same television', () => {
+  const bare = 'SAMSUNG 43 Inch FHD Smart LED TV with Built In Receiver - UA43F6000F'
+  const gift = 'Samsung 43" Full HD Smart TV 43F6000F + ROCK TV Wall Mount (26-63 Inch) (GIFT) - Black / 43"'
+  assert.ok(same(bare, gift))
+  assert.ok(sizesOf(gift).includes('43inch'))
+})
+
+test('identity: an FHD and a UHD of the same size and brand are different products', () => {
+  const fhd = 'SAMSUNG 43 Inch FHD Smart LED TV with Built In Receiver - UA43F6000F'
+  const uhd = 'Samsung LED TV - 43 Inch - Crystal UHD - Vision AI Smart - 2026 - 43U8000H'
+  assert.equal(same(fhd, uhd), false)
+})
+
+test('identity: the same shampoo at five shops is one product, scents are not', () => {
+  const titles = [
+    'Downy Fabric Softener Valley Dew, 1 L',
+    'Downy Valley Dew Fabric Softener - 1L',
+    'Downy Fabric Softener Valley Dew -1l',
+    'Downy fabric softener with valley dew scent - 1 L (Pack of 1)',
+    'Downy Fabric Softener Valley Dew - 1L',
+  ]
+  const groups = groupByProduct(titles.map((t) => ({ title: t })))
+  assert.equal(groups.length, 1, 'five listings, one product')
+  const ariel = [
+    'Ariel Automatic Powder Lavender 8Kg',
+    'Ariel Automatic Laundry Powder Lavender, 8 kg',
+    'Ariel Lavender Automatic Laundry Detergent - 8K',
+  ]
+  assert.equal(groupByProduct(ariel.map((t) => ({ title: t }))).length, 1, 'Lavender 8 kg written three ways')
+  assert.equal(
+    same(ariel[0], 'Ariel Automatic Detergent Powder Bukhoor 8 KG'),
+    false,
+    'Bukhoor is another scent',
+  )
+  assert.equal(
+    same(ariel[0], 'Ariel Automatic Laundry Detergent Powder with Touch of Downy Freshness - 8kg'),
+    false,
+  )
+})
+
+test('identity: a different power rating is a different power bank', () => {
+  const zolo = 'Anker Zolo Power Bank 20000mAh 45W Max, 2 Integrated USB-C Cables (Blue)'
+  const thirty = 'Anker A1384H11 Power Bank 20000mAh 30W - Black / 20000mAh / 30W'
+  assert.equal(same(zolo, thirty), false)
+  assert.ok(same(thirty, 'Anker A1384H11 Power Bank USB + 2x Type-C 30W Fast Charging 20000mAh - Black'))
+})
+
+test('identity: a Plus variety is not the plain one, and a different roll-on is not the same deodorant', () => {
+  assert.equal(same('Domty Plus Istanbolly Cheese - 500g', 'Domty Istanbolly Cheese - 500g'), false)
+  assert.equal(
+    same(
+      'Nivea Black Pearl & Beauty Anti-Perspirant Woman Deodorant Roll On 50ml',
+      'Nivea Roll On Men Fresh Active 50Ml',
+    ),
+    false,
+  )
+})
+
+test('identity: a colour is not a different product', () => {
+  assert.ok(
+    same(
+      'Logitech G102 Wired Gaming Mouse , White',
+      'Logitech G102 Light Sync Gaming Mouse with Customizable RGB Lighting, 8000 DPI',
+    ),
+  )
+  assert.ok(
+    same('Jbl Go 4 Portable Bluetooth Speaker , Squad', 'JBL Go 4 Waterproof Portable Bluetooth Speaker'),
+  )
+})
+
+test('identity: a title that names no brand and no model has no identity, so it compares with nothing', () => {
+  const id = productIdentity('Intensive Care Aloe Soothe Body Lotion 400ml')
+  assert.equal(id.confident, false)
+  assert.equal(id.key, null)
+})
