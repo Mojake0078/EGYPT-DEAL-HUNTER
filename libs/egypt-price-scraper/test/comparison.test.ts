@@ -17,7 +17,7 @@ const row = (o: Partial<LedgerRow>): LedgerRow => ({
 test('comparison: the same television at two shops is one comparison', () => {
   const { comparisons } = buildComparisons([
     row({ shop: 'hyperone', price: 15699 }),
-    row({ shop: 'raya', price: 15199, product: 'Samsung U8000H 43 Inch 4K UHD Smart LED TV' }),
+    row({ shop: 'raya', price: 15199, seller: 'Raya Shop', product: 'Samsung U8000H 43 Inch 4K UHD Smart LED TV' }),
   ])
   assert.equal(comparisons.length, 1)
   assert.equal(comparisons[0].cheapest.shop, 'raya')
@@ -32,9 +32,9 @@ test('comparison: the 43 and the 55 are two products, never one price range', ()
   // saving that is only the size difference.
   const { comparisons } = buildComparisons([
     row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
-    row({ shop: 'raya', price: 15199, product: 'Samsung U8000H 43 Inch 4K UHD Smart LED TV' }),
+    row({ shop: 'raya', price: 15199, seller: 'Raya Shop', product: 'Samsung U8000H 43 Inch 4K UHD Smart LED TV' }),
     row({ shop: 'hyperone', price: 22699, product: 'Samsung Mini LED TV - 55 Inch - Crystal UHD 4K - UA55U8000HGXXP' }),
-    row({ shop: 'raya', price: 22129, product: 'Samsung U8000H 55 Inch 4K UHD Smart LED TV' }),
+    row({ shop: 'raya', price: 22129, seller: 'Raya Shop', product: 'Samsung U8000H 55 Inch 4K UHD Smart LED TV' }),
   ])
   assert.equal(comparisons.length, 2)
   const sizes = comparisons.map((c) => c.size).sort()
@@ -316,4 +316,23 @@ test('comparison: a different pack is still taken out of the table', () => {
   ])
   assert.equal(comparisons.length, 0)
   assert.equal(excluded.some((e) => e.reason === 'different pack'), true)
+})
+
+test('comparison: Raya is a marketplace, and its own stock is Raya Shop', () => {
+  // A Philips iron on Raya was sold by Jumpo Electronics, and the same television carries offers
+  // from Radio Talaat and Modern home electric beside Raya Shop's own.
+  const product = 'Philips EasySpeed Steam Iron, 2000 Watt, Red - GC1742/46'
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'raya', product, price: 1798, seller: 'Jumpo Electronics' }),
+    row({ shop: 'btech', product, price: 1679, seller: null }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'third-party-seller' && /Jumpo/.test(e.detail)), true)
+
+  const own = buildComparisons([
+    row({ shop: 'raya', product, price: 22499, seller: 'Raya Shop' }),
+    row({ shop: 'hyperone', product, price: 22699, seller: null }),
+  ])
+  assert.equal(own.comparisons.length, 1)
+  assert.equal(own.comparisons[0].cheapest.shop, 'raya')
 })

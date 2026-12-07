@@ -1,14 +1,14 @@
 # مقارنة الأسعار
 
-20 منتج عند أكتر من محل، من 113 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
+20 منتج عند أكتر من محل، من 115 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
 
 كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.
 
 | المنتج | الأرخص | الأغلى | الفرق | اتقرأ |
 |---|---|---|---|---|
 | Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine | B.TECH 43,399.00 | Dream2000 69,990.00 | 26,591.00 (61.3%) | 07/12 04:32 |
-| Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H | Raya 22,129.00 | HyperOne 22,699.00 | 570.00 (2.6%) | 07/12 04:50 |
 | Jbl Go 4 Portable Bluetooth Speaker , Squad | B.TECH 1,849.00 | Kimostore 2,090.00 | 241.00 (13%) | 07/12 04:32 |
+| Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H | Raya 22,499.00 (بائع: Raya Shop) | HyperOne 22,699.00 | 200.00 (0.9%) | 07/12 05:53 |
 | Anker A1384H11 Power Bank USB + 2x Type-C 30W Fast Charging 20000mAh - Black | Kimostore 2,400.00 | Dream2000 2,549.00 | 149.00 (6.2%) | 07/12 00:24 |
 | Crystal Sunflower Oil - 5 Liter | Kheir Zaman 457.75† | Carrefour 596.99 | 139.24 (30.4%) | 07/12 05:42 |
 | Crystal Corn Oil - 3.5 Liter | Kheir Zaman 390.99† | Carrefour 518.50 | 127.51 (32.6%) | 07/12 05:42 |
@@ -36,6 +36,7 @@
 - Noon 185.00 — Downy Fabric Softener Valley Dew - 1L — sold by Evolution E-commerce, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 790.00 — Logitech G102 Light Sync Gaming Mouse with Customizable RGB  — sold by Hardware Market, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 2,417.94 — Persil Washing Powder for Automatic Washing Machines - 8 kg — sold by Dataflow Creative, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
+- Raya 1,798.00 — Philips EasySpeed Steam Iron, 2000 Watt, Red - GC1742/46 ( I — sold by Jumpo Electronics, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 17,684.00 — Samsung 43 Inch Crystal UHD U8000H 4K Smart TV (2026 - Inter — sold by Super M, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 
 **مش محسوبة كتوفير قبل ما تتراجع:**

@@ -121,7 +121,14 @@ export interface Excluded {
  * price on the page is the shop's own; here it is only the shop's own when the page says
  * the shop is the seller, and a marketplace seller's asking price is not the shop's price.
  */
-const MARKETPLACE = new Set(['noon', 'amazon'])
+const MARKETPLACE = new Set([
+  'noon',
+  'amazon',
+  // Raya hosts other sellers on its own pages: every product page carries a "Sold By" line, the
+  // same model carries several offers, and a Philips iron there was Jumpo Electronics, not Raya.
+  // Its own stock trades as "Raya Shop" and "Raya Distribution".
+  'raya',
+])
 
 /**
  * Is this seller the shop itself? "noon" sells on noon; "Super M" sells on noon.
