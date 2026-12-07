@@ -117,6 +117,9 @@ export interface Excluded {
     | 'different pack'
     | 'bundle with a gift'
     | 'seller unknown'
+    // A gap we are closing: the page carries a seller line and this listing's seller was not read.
+    // Kept apart from 'third-party-seller', which is a fact about who is selling.
+    | 'seller unread'
     | 'only one shop'
   product: string
   shop: string
