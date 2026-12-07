@@ -117,6 +117,48 @@
     ]
   },
   {
+    "family": "corn crystal",
+    "unit": "l",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "kheirzaman",
+      "price": 184.99,
+      "sizeRaw": "1.6l",
+      "unitPrice": 115.62,
+      "outlier": null,
+      "url": "https://www.kheirzaman.com/en/product/3477/Crystal%20Corn%20Oil%20-%201.6l"
+    },
+    "cheapestUnit": {
+      "shop": "kheirzaman",
+      "price": 184.99,
+      "sizeRaw": "1.6l",
+      "unitPrice": 115.62,
+      "outlier": null,
+      "url": "https://www.kheirzaman.com/en/product/3477/Crystal%20Corn%20Oil%20-%201.6l"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "kheirzaman",
+        "price": 184.99,
+        "sizeRaw": "1.6l",
+        "unitPrice": 115.62,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3477/Crystal%20Corn%20Oil%20-%201.6l"
+      },
+      {
+        "shop": "seoudi",
+        "price": 243.95,
+        "sizeRaw": "1.6 Liter",
+        "unitPrice": 152.47,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/crystal-corn-oil-1-6-liter"
+      }
+    ],
+    "unsized": [],
+    "excluded": []
+  },
+  {
     "family": "crystal",
     "unit": "l",
     "packSizes": 6,
