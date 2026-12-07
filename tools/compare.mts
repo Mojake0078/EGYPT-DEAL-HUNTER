@@ -178,10 +178,21 @@ const offers = buildComparisons(rows, { includeMarketplaceSellers: true }).compa
  * The read window a row rests on: a comparison is only as current as its OLDER read, so both
  * ends are printed. One time for two prices would claim the fresher one for both.
  */
-const readWindow = (c: { cheapest: { readAt: string | null }; priciest: { readAt: string | null } }) => {
-  const a = when(c.cheapest.readAt)
-  const b = when(c.priciest.readAt)
-  return a === b ? a : `${a} \u2192 ${b}`
+const readWindow = (
+  c: { prices: { shop: string }[] } & {
+    cheapest: { readAt: string | null }
+    priciest: { readAt: string | null }
+  },
+) => {
+  // A real window, not cheapest-to-dearest: the row is only as current as its OLDEST read, so the
+  // arrow runs from the earliest read to the latest and never points backwards.
+  const times = [c.cheapest.readAt, c.priciest.readAt]
+    .filter((t): t is string => !!t)
+    .map((t) => new Date(t).getTime())
+  if (!times.length) return '؟'
+  const lo = when(new Date(Math.min(...times)).toISOString())
+  const hi = when(new Date(Math.max(...times)).toISOString())
+  return lo === hi ? lo : `${lo} \u2192 ${hi}`
 }
 
 /**
@@ -199,9 +210,39 @@ const offerSide = (p: { shop: string; price: number; seller: string | null; from
   return isOwnStock(p.shop, p.seller) ? `${base} (المحل نفسه)` : `${base} (بائع على السوق: ${p.seller})`
 }
 
-const allOffers = offers.flatMap((c) => c.prices)
+// Counted over the offers the table below actually prints, not over every offer that survived the
+// filters: a ratio at the top that the table contradicts is worse than no ratio at all.
+const allOffers = offers.flatMap((c) => [c.cheapest, c.priciest])
 const ownCount = allOffers.filter((p) => isOwnStock(p.shop, p.seller)).length
 const marketCount = allOffers.length - ownCount
+
+/** The note, in the language of the page it sits in. Unknown notes are kept and flagged. */
+const noteAr = (note: string | null): string => {
+  if (!note) return ''
+  const parts = note.split('; ')
+  const out = parts.map((raw) => {
+    const n = raw.trim()
+    let m = /^the model codes differ only in their suffix \((.+)\)$/.exec(n)
+    if (m) return `أكواد الموديل مختلفة في اللاحقة بس (${m[1]})`
+    m = /^the shops' model codes do not match \((.+)\)$/.exec(n)
+    if (m) return `أكواد الموديل عند المحلات مش متطابقة (${m[1]})`
+    m = /^dream2000: LE 69,990 with a struck-through LE 84,000/.exec(n)
+    if (m)
+      return 'Dream2000: السعر 69,990 وفيه 84,000 مشطوب جنبه، يعني ده تخفيض 16.7% من قايمة المحل نفسه مش السعر الأصلي، واتقرأ تاني 06:16 والعرض لسه شغال'
+    m = /^raya: the page's Seller Information block says Sold By Rayashop Mobile/.exec(n)
+    if (m)
+      return 'Raya: الصفحة بتقول "Sold By Rayashop Mobile"، يعني بائع على سوق Raya مش Raya Shop نفسه؛ الاسم بيشبه Raya بس ماقدرتش أتأكد إنه المحل'
+    m = /^(.+): the page's Seller Information block says Sold By (.+?),/.exec(n)
+    if (m) return `${m[1]}: الصفحة بتقول "Sold By ${m[2]}"، يعني بائع على السوق مش المحل نفسه`
+    if (/the dearer price is more than double the cheapest/.test(n)) return 'الأغلى أكتر من ضعف الأرخص'
+    if (/^the name is Raya-branded/.test(n)) return ''
+    if (/^re-read at 06:16 and the offer is still live/.test(n)) return ''
+    if (/^carrefour: Carrefour's page names Radio Talaat/.test(n))
+      return 'كارفور: الصفحة بتقول إن البائع والموصّل Radio Talaat، يعني عرض على السوق مش مخزون كارفور'
+    return `ملاحظة: ${n}`
+  })
+  return out.filter(Boolean).join('؛ ')
+}
 
 const electronicsLines = [
   '# مقارنة الإلكترونيات',
@@ -211,11 +252,11 @@ const electronicsLines = [
   '',
   '**الفرق ده بيفرق في إيه:** البائع اللي على السوق مش المحل. الضمان والاسترجاع وخدمة ما بعد البيع بيتبعوا البائع، مش الاسم اللي على الموقع. لما تشوف فرق كبير، شوف مين اللي بيبيع قبل ما تفرح بالفرق.',
   '',
-  '| المنتج | الأرخص | الأغلى | الفرق | اتقرأ | مين برّه السوق | ملاحظة |',
+  '| المنتج | الأرخص | الأغلى | الفرق | الفترة اللي اتقرأ فيها (أقدم → أحدث) | مين برّه السوق | ملاحظة |',
   '|---|---|---|---|---|---|---|',
   ...offers.map(
     (c) =>
-      `| ${c.product} | ${offerSide(c.cheapest)} | ${offerSide(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${readWindow(c)} | ${outOfLine(c)} | ${c.note ?? ''} |`,
+      `| ${c.product} | ${offerSide(c.cheapest)} | ${offerSide(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${readWindow(c)} | ${outOfLine(c)} | ${noteAr(c.note)} |`,
   ),
   '',
   '**مين برّه السوق:** العرض اللي بيطلب 30% أو أكتر فوق عرض تاني لنفس الموديل هو اللي محتاج نظرة، والصف بيسميه ببائعه. أقل من كده فرق عادي ومش بنخترع حكم.',
