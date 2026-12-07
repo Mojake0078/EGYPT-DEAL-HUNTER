@@ -2,8 +2,10 @@
  * What may enter the ledger, and what is refused out loud.
  *
  * A row is one shop's price for one product, and a price without a page behind it is
- * not a price: it cannot be re-read, argued with, or corrected. So a row missing its
- * URL, its title or its shop is rejected with a reason and recorded, not dropped.
+ * not a price: it cannot be re-read, argued with, or corrected. A price without the time
+ * it was read is the same problem one step later - a number nobody can check against
+ * anything - so both are refused. A row missing its URL, its read time, its title or its
+ * shop is rejected with a reason and recorded, not dropped.
  *
  * This exists because one did get in. Metro, query "Persil powder 2.5kg", 199.95, no
  * product URL: Metro returned no matching listing at the re-check, the price kept its
@@ -12,7 +14,7 @@
  * ledger stops being trustworthy without anyone noticing.
  */
 
-export type RejectionReason = 'no url' | 'no title' | 'no shop'
+export type RejectionReason = 'no url' | 'no title' | 'no shop' | 'no read time'
 
 export interface RejectedRow {
   reason: RejectionReason
@@ -27,7 +29,9 @@ export interface Partition<T> {
   rejected: RejectedRow[]
 }
 
-export function partitionRows<T extends { url?: string | null; productTitle?: string | null; shop?: string | null; price?: number | null; q?: string | null }>(
+export function partitionRows<
+  T extends { url?: string | null; productTitle?: string | null; shop?: string | null; price?: number | null; q?: string | null; at?: string | null },
+>(
   rows: T[],
 ): Partition<T> {
   const accepted: T[] = []
@@ -39,9 +43,11 @@ export function partitionRows<T extends { url?: string | null; productTitle?: st
       ? 'no shop'
       : !row.url || !row.url.trim()
         ? 'no url'
-        : !row.productTitle
-          ? 'no title'
-          : null
+        : !row.at || !String(row.at).trim()
+          ? 'no read time'
+          : !row.productTitle
+            ? 'no title'
+            : null
     if (reason) {
       rejected.push({ reason, shop: row.shop ?? null, price: row.price ?? null, query: row.q ?? null, row: row as unknown as Record<string, unknown> })
       continue
