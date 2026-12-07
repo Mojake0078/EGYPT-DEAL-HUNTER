@@ -42,6 +42,48 @@
     "excluded": []
   },
   {
+    "family": "ariel bukhour",
+    "unit": "kg",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "spinneys",
+      "price": 359.95,
+      "sizeRaw": "4.5KG",
+      "unitPrice": 79.99,
+      "outlier": null,
+      "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-automatic-bukhour2-4-5kg-464652"
+    },
+    "cheapestUnit": {
+      "shop": "spinneys",
+      "price": 359.95,
+      "sizeRaw": "4.5KG",
+      "unitPrice": 79.99,
+      "outlier": null,
+      "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-automatic-bukhour2-4-5kg-464652"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "spinneys",
+        "price": 359.95,
+        "sizeRaw": "4.5KG",
+        "unitPrice": 79.99,
+        "outlier": null,
+        "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-automatic-bukhour2-4-5kg-464652"
+      },
+      {
+        "shop": "carrefour",
+        "price": 389.99,
+        "sizeRaw": "4.5 kgs",
+        "unitPrice": 86.66,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/ariel-automatic-bukhoor-4-5kg/p/668641"
+      }
+    ],
+    "unsized": [],
+    "excluded": []
+  },
+  {
     "family": "ariel lavender",
     "unit": "kg",
     "packSizes": 5,
@@ -102,6 +144,14 @@
         "unitPrice": 81.1,
         "outlier": null,
         "url": "https://seoudisupermarket.com/en/ariel-automatic-powder-detergent-lavender-4-5-kg"
+      },
+      {
+        "shop": "carrefour",
+        "price": 389.99,
+        "sizeRaw": "4.5 Kg",
+        "unitPrice": 86.66,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/ariel-detergent-powder-lavender4-5k/p/595239"
       }
     ],
     "unsized": [],
@@ -235,7 +285,7 @@
   {
     "family": "dew downy valley",
     "unit": "l",
-    "packSizes": 2,
+    "packSizes": 3,
     "cheapestPack": {
       "shop": "spinneys",
       "price": 99.95,
@@ -269,6 +319,14 @@
         "unitPrice": 99.96,
         "outlier": null,
         "url": "https://www.hyperone.com.eg/en/1-5413149637924"
+      },
+      {
+        "shop": "carrefour",
+        "price": 111.99,
+        "sizeRaw": "1 Liter",
+        "unitPrice": 111.99,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/fabric-softener/downy-softener-valley-dew-1l/p/139689"
       },
       {
         "shop": "metro",
@@ -344,7 +402,7 @@
   {
     "family": "juhayna",
     "unit": "l",
-    "packSizes": 2,
+    "packSizes": 3,
     "cheapestPack": {
       "shop": "hyperone",
       "price": 50.95,
@@ -370,6 +428,14 @@
         "unitPrice": 50.95,
         "outlier": null,
         "url": "https://www.hyperone.com.eg/en/1-6223000350065"
+      },
+      {
+        "shop": "carrefour",
+        "price": 53.5,
+        "sizeRaw": "1 Liter",
+        "unitPrice": 53.5,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/full-cream-milk/juhayna-full-cream-milk-1l/p/12721"
       }
     ],
     "unsized": [],

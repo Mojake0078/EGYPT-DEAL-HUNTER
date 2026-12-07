@@ -444,6 +444,8 @@ const SPELLING: [RegExp, string][] = [
   [/\byogh?urt\b/g, 'yogurt'],
   [/\bmayonna?ise\b/g, 'mayonnaise'],
   [/\bpowdre\b/g, 'powder'],
+  // Spinneys writes the same Ariel scent as "BUKHOUR2"; the digit is its catalogue code.
+  [/\bbukh?our\d*\b/g, 'bukhoor'],
   [/\bdetergant\b/g, 'detergent'],
 ]
 
@@ -505,9 +507,16 @@ export function productIdentity(title: string): Identity {
   const rest = t.replace(SIZE_RE, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ')
 
   const models = new Set<string>()
+  const variantCodes = new Set<string>()
   for (const m of rest.matchAll(MODEL_RE)) {
     const tok = m[0].toUpperCase()
     if (tok.length < 3 || YEAR.test(tok)) continue
+    // "BUKHOUR2" is a scent with the shop's catalogue digit on it, not a model code.
+    const alpha = normaliseWord(m[0].replace(/\d+/g, ''))
+    if (alpha && VARIANT.has(alpha)) {
+      variantCodes.add(alpha)
+      continue
+    }
     if (!/[A-Z]/.test(tok) || !/\d/.test(tok)) continue
     if (SPEC_TAIL.test(tok) && SPECS.has(tok.replace(/^\d+/, ''))) continue
     models.add(tok)
@@ -536,6 +545,7 @@ export function productIdentity(title: string): Identity {
     fingerprint.add(w)
   }
 
+  for (const v of variantCodes) variants.add(v)
   const modelList = [...models].sort()
   const variantList = [...variants].sort()
   const fpList = [...fingerprint].sort()

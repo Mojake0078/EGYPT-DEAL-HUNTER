@@ -163,3 +163,20 @@ test('identity: Fairy dishwashing liquid is not Fairy dishwasher tablets', () =>
   assert.equal(tablets.kind, 'dishwasher tablets')
   assert.equal(sameProduct(liquid, tablets), false)
 })
+
+test('identity: a catalogue digit on a scent word is not a model code', () => {
+  // Spinneys sells "ARIEL - WASHING POWDER AUTOMATIC BUKHOUR2 - 4.5KG"; Carrefour writes
+  // "Ariel Automatic Laundry Powder Detergent with Bukhour Scent - 4.5 kgs". The "2" is
+  // Spinneys' catalogue code, and reading it as a model split one 4.5 kg pack in two.
+  const a = productIdentity('ARIEL - WASHING POWDER AUTOMATIC BUKHOUR2 - 4.5KG')
+  const b = productIdentity('Ariel Automatic Laundry Powder Detergent with Bukhour Scent - 4.5 kgs')
+  assert.equal(a.models.length, 0)
+  assert.equal(a.variants.join('+'), 'bukhoor')
+  assert.equal(sameProduct(a, b), true)
+})
+
+test('identity: bukhoor is not lavender', () => {
+  const a = productIdentity('Ariel Automatic Laundry Powder Detergent with Bukhour Scent - 4.5 kgs')
+  const b = productIdentity('Ariel Automatic Powder Detergent - Lavender Scent - 4.5 Kg')
+  assert.equal(sameProduct(a, b), false)
+})
