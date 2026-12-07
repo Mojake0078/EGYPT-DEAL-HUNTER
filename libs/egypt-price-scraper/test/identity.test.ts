@@ -190,3 +190,24 @@ test('identity: a catalogue digit on a noise word is not a model either', () => 
   assert.equal(b.models.length, 0)
   assert.equal(sameProduct(a, b), true)
 })
+
+test('identity: "with touch of downy" is the same variant as "downy"', () => {
+  // Carrefour writes the phrase, Metro writes the word. One product, two shops.
+  assert.equal(
+    sameProduct(
+      productIdentity('Ariel Automatic Laundry Powder Detergent with Touch of Downy - 8 Kg'),
+      productIdentity('Ariel Automatic Powder Downy8Kg'),
+    ),
+    true,
+  )
+})
+
+test('identity: "antiperspirant roll on" is the same stick as "roll on"', () => {
+  assert.equal(
+    sameProduct(
+      productIdentity('Nivea Men Antiperspirant Roll on for Men - Fresh Active Scent - 50 ml'),
+      productIdentity('Nivea Roll On Men Fresh Active 50Ml'),
+    ),
+    true,
+  )
+})

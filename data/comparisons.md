@@ -1,6 +1,6 @@
 # مقارنة الأسعار
 
-13 منتج عند أكتر من محل، من 100 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
+15 منتج عند أكتر من محل، من 105 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
 
 كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.
 
@@ -9,16 +9,18 @@
 | Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H | Raya 22,129.00 | HyperOne 22,699.00 | 570.00 (2.6%) | 07/12 04:50 |
 | Jbl Go 4 Portable Bluetooth Speaker , Squad | B.TECH 1,849.00 | Kimostore 2,090.00 | 241.00 (13%) | 07/12 04:32 |
 | Anker A1384H11 Power Bank USB + 2x Type-C 30W Fast Charging 20000mAh - Black | Kimostore 2,400.00 | Dream2000 2,549.00 | 149.00 (6.2%) | 07/12 00:24 |
-| Crystal Corn Oil - 1.6l | Kheir Zaman 184.99 | Seoudi 243.95† | 58.96 (31.9%) | 07/12 05:28 |
+| Crystal Corn Oil - 1.6l | Kheir Zaman 184.99 | Carrefour 243.99 | 59.00 (31.9%) | 07/12 05:39 |
 | Crystal Sunflower Oil - 1.6l | Kheir Zaman 155.75 | Noon 211.10 (بائع: noon Grocery) | 55.35 (35.5%) | 07/12 05:26 |
 | Ariel Automatic Powder Lavender 4.5Kg | Metro 339.95 | Carrefour 389.99 | 50.04 (14.7%) | 07/12 05:34 |
 | ARIEL - WASHING POWDER AUTOMATIC BUKHOUR2 - 4.5KG | Spinneys 359.95 | Carrefour 389.99 | 30.04 (8.3%) | 07/12 05:34 |
 | Fairy Liquid Dishwashing - 2 Liter - Lemon Scent | Carrefour 304.99 | Seoudi 319.95† | 14.96 (4.9%) | 07/12 05:18 |
 | Downy Fabric Softener Valley Dew, 1 L | Spinneys 99.95 | Metro 112.95 | 13.00 (13%) | 07/12 04:32 |
 | Ariel Automatic Laundry Powder Lavender, 8 kg | Spinneys 479.95 | Metro 489.95 | 10.00 (2.1%) | 07/12 04:32 |
+| Ariel Automatic Laundry Powder Detergent with Touch of Downy - 8 Kg | Carrefour 479.99 | Metro 489.95 | 9.96 (2.1%) | 07/12 05:40 |
+| Nivea Roll On Men Fresh Active 50Ml | Metro 88.95 | Carrefour 92.50 | 3.55 (4%) | 07/12 05:40 |
 | Juhayna Full Cream Milk - 1L | HyperOne 50.95 | Carrefour 53.50 | 2.55 (5%) | 07/12 05:35 |
 | Logitech G102 Wired Gaming Mouse , White | B.TECH 749.00 | Elbadr 750.00 | 1.00 (0.1%) | 07/12 04:32 |
-| Crystal Sunflower Oil - 1L | HyperOne 123.50 | Spinneys 123.50 | 0.00 (0%) | 07/12 04:33 |
+| Crystal Sunflower Oil - 1L | HyperOne 123.50 | Carrefour 123.50 | 0.00 (0%) | 07/12 05:39 |
 
 † السعر ده من API المحل نفسه، مش من صفحة المنتج. المحل هو اللي بيقوله ونفس العلبة، بس الطريقة أضعف من قراءة الصفحة، ومسجّلة كده في الليدجر.
 

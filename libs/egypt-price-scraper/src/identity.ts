@@ -271,6 +271,9 @@ const NOISE = new Set([
   'remote',
   'control',
   'scent',
+  // A category, not a variant: "antiperspirant roll on" and "roll on" are the same stick.
+  'antiperspirant',
+  'deodorant',
   'flavour',
   'flavor',
   'fragrance',
@@ -511,7 +514,9 @@ export function sizesOf(title: string): string[] {
  * sizes and the words that only say what kind of thing it is are taken out.
  */
 export function productIdentity(title: string): Identity {
-  const t = norm(title)
+  // "with touch of downy" is how two shops say the same variant: the fingerprint word is
+  // "downy", and the phrase in front of it is the copywriter's, not a second product.
+  const t = norm(title.replace(/\btouch\s+of\b/gi, ' '))
   const brand = BRANDS.find(([re]) => re.test(t))?.[1] ?? null
   const sizes = sizesOf(t)
   const rest = t.replace(SIZE_RE, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ')
