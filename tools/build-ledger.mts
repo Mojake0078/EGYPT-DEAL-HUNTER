@@ -13,20 +13,7 @@ const SRC = process.argv[2] ?? '/downloads/sweep/ledger.jsonl'
 const OUT = process.argv[3] ?? 'data/ledger.jsonl'
 
 /** Reads that disagree with an independent read of the same page. Kept explicit: a conflict is not averaged. */
-const CONFLICTS: { shop: string; match: RegExp; other: string; note: string }[] = [
-  {
-    shop: 'metro',
-    match: /ariel/i,
-    other: '469.95',
-    note: 'an independent read of this page saw 469.95; our read saw 555.95 struck through and 489.95 current',
-  },
-  {
-    shop: 'spinneys',
-    match: /ariel/i,
-    other: '524.95',
-    note: 'an independent read of this page saw 524.95; our read saw 629.95 and 479.95',
-  },
-]
+const CONFLICTS: { shop: string; match: RegExp; other: string; note: string }[] = []
 
 const packOf = (title: string) => {
   const m = /pack of\s*(\d+)/i.exec(title) ?? /(\d+)\s*(?:pcs|pieces)\b/i.exec(title)
@@ -60,6 +47,8 @@ const out = rows.map((r) => {
     size: id.sizes.join(' ') || null,
     packCount: packOf(r.productTitle),
     condition: /refurbish|renewed|open[ -]box|pre-?owned/i.test(r.productTitle) ? 'refurbished' : 'new',
+    stock: r.stock ?? null,
+    outlier: r.outlier === true,
     brand: id.brand,
     variants: id.variants,
     identityConfident: id.confident,
@@ -92,6 +81,9 @@ const byStatus = out.reduce<Record<string, number>>(
 const clusters: { ids: Identity[]; shops: Set<string>; prices: number[]; key: string }[] = []
 for (const r of out) {
   if (!r.productKey || r.status === 'NOT VERIFIED') continue
+  // A product nobody can buy is not a cheap product, and one marketplace seller's
+  // asking price is not the shop's price: neither belongs in a comparison.
+  if (r.stock === 'out_of_stock' || r.outlier) continue
   const id = productIdentity(r.product)
   const home = clusters.find((c) => c.ids.some((other) => sameProduct(id, other)))
   if (home) {
