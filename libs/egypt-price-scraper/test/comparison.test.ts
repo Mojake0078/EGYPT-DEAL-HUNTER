@@ -1,0 +1,110 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { buildComparisons, type LedgerRow } from '../src/comparison.js'
+
+const row = (o: Partial<LedgerRow>): LedgerRow => ({
+  product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H',
+  url: 'https://example.test/p',
+  shop: 'hyperone',
+  price: 100,
+  status: 'VERIFIED',
+  stock: 'in_stock',
+  recordedAt: '2026-12-07T04:50:24+02:00',
+  outlier: null,
+  ...o,
+})
+
+test('comparison: the same television at two shops is one comparison', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'hyperone', price: 15699 }),
+    row({ shop: 'raya', price: 15199, product: 'Samsung U8000H 43 Inch 4K UHD Smart LED TV' }),
+  ])
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].cheapest.shop, 'raya')
+  assert.equal(comparisons[0].cheapest.price, 15199)
+  assert.equal(comparisons[0].priciest.shop, 'hyperone')
+  assert.equal(comparisons[0].difference, 500)
+  assert.equal(comparisons[0].differencePct, 3.3)
+})
+
+test('comparison: the 43 and the 55 are two products, never one price range', () => {
+  // The same model at two sizes. Grouping them by "Samsung U8000H" would report a
+  // saving that is only the size difference.
+  const { comparisons } = buildComparisons([
+    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+    row({ shop: 'raya', price: 15199, product: 'Samsung U8000H 43 Inch 4K UHD Smart LED TV' }),
+    row({ shop: 'hyperone', price: 22699, product: 'Samsung Mini LED TV - 55 Inch - Crystal UHD 4K - UA55U8000HGXXP' }),
+    row({ shop: 'raya', price: 22129, product: 'Samsung U8000H 55 Inch 4K UHD Smart LED TV' }),
+  ])
+  assert.equal(comparisons.length, 2)
+  const sizes = comparisons.map((c) => c.size).sort()
+  assert.deepEqual(sizes, ['43inch', '55inch'])
+  for (const c of comparisons) assert.equal(c.shopCount, 2)
+})
+
+test('comparison: a product nobody can buy is not the cheapest one', () => {
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'hyperone', price: 49.95, product: 'Domty Plus Istanbolly Cheese - 500g', stock: 'out_of_stock' }),
+    row({ shop: 'metro', price: 54.95, product: 'Domty Plus Istanbolly Cheese - 500g' }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'not for sale' && e.shop === 'hyperone'), true)
+})
+
+test('comparison: only a page-confirmed price is compared', () => {
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'hyperone', price: 99.95, status: 'PARTIALLY VERIFIED' }),
+    row({ shop: 'metro', price: 104.95, product: 'Juhayna Lactose Free Full Cream Milk 1L' }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'not verified' && e.detail === 'PARTIALLY VERIFIED'), true)
+})
+
+test('comparison: one shop is not a comparison, and says so', () => {
+  const { comparisons, excluded } = buildComparisons([row({ shop: 'noon', price: 99.7 })])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded[0].reason, 'only one shop')
+})
+
+test('comparison: a marketplace asking price is not the shop price', () => {
+  const { excluded } = buildComparisons([
+    row({ shop: 'noon', price: 2417.94, outlier: { kind: 'third-party-seller' } }),
+    row({ shop: 'metro', price: 199.95, product: 'Persil washing powder' }),
+  ])
+  assert.equal(excluded.some((e) => e.reason === 'outlier' && e.detail === 'third-party-seller'), true)
+})
+
+test('comparison: one shop listing the product twice takes one place, at its lower price', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'noon', price: 17684, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'noon', price: 18999, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+  ])
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].shopCount, 2)
+  assert.equal(comparisons[0].priciest.price, 17684)
+})
+
+test('comparison: a clean pair carries no note', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+    row({ shop: 'noon', price: 17684, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+  ])
+  assert.equal(comparisons[0].note, null)
+})
+
+test('comparison: the same model written with a regional suffix says so', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'noon', price: 21650, product: '55-inch Crystal UHD Smart TV U8000H UA55U8000HUXEG black' }),
+    row({ shop: 'hyperone', price: 22699, product: 'Samsung Mini LED TV - 55 Inch - UA55U8000HGXXP' }),
+  ])
+  assert.match(String(comparisons[0].note), /differ only in their suffix/)
+})
+
+test('comparison: a dearer price more than double the cheapest is not quoted as a saving', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'amazon', price: 779.98, product: 'Persil Washing Powder for Automatic Washing Machines - 8 kg' }),
+    row({ shop: 'noon', price: 2417.94, product: 'Persil Washing Powder for Automatic Washing Machines - 8 kg' }),
+  ])
+  assert.match(String(comparisons[0].note), /more than double/)
+})
