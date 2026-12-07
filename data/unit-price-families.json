@@ -1,5 +1,47 @@
 [
   {
+    "family": "active nivea",
+    "unit": "l",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "metro",
+      "price": 88.95,
+      "sizeRaw": "50Ml",
+      "unitPrice": 1779,
+      "outlier": null,
+      "url": "https://www.metro-markets.com/product/Nivea-Roll-On-Men-Fresh-Active-50Ml/16778"
+    },
+    "cheapestUnit": {
+      "shop": "metro",
+      "price": 88.95,
+      "sizeRaw": "50Ml",
+      "unitPrice": 1779,
+      "outlier": null,
+      "url": "https://www.metro-markets.com/product/Nivea-Roll-On-Men-Fresh-Active-50Ml/16778"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "metro",
+        "price": 88.95,
+        "sizeRaw": "50Ml",
+        "unitPrice": 1779,
+        "outlier": null,
+        "url": "https://www.metro-markets.com/product/Nivea-Roll-On-Men-Fresh-Active-50Ml/16778"
+      },
+      {
+        "shop": "carrefour",
+        "price": 92.5,
+        "sizeRaw": "50 ml",
+        "unitPrice": 1850,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/men-deodorant-roll-on-stick/nivea-fresh-roll-on-men-50m/p/60773"
+      }
+    ],
+    "unsized": [],
+    "excluded": []
+  },
+  {
     "family": "ariel bukhoor",
     "unit": "kg",
     "packSizes": 2,
@@ -42,9 +84,102 @@
     "excluded": []
   },
   {
+    "family": "ariel bukhour",
+    "unit": "kg",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "spinneys",
+      "price": 359.95,
+      "sizeRaw": "4.5KG",
+      "unitPrice": 79.99,
+      "outlier": null,
+      "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-automatic-bukhour2-4-5kg-464652"
+    },
+    "cheapestUnit": {
+      "shop": "spinneys",
+      "price": 359.95,
+      "sizeRaw": "4.5KG",
+      "unitPrice": 79.99,
+      "outlier": null,
+      "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-automatic-bukhour2-4-5kg-464652"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "spinneys",
+        "price": 359.95,
+        "sizeRaw": "4.5KG",
+        "unitPrice": 79.99,
+        "outlier": null,
+        "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-automatic-bukhour2-4-5kg-464652"
+      },
+      {
+        "shop": "carrefour",
+        "price": 389.99,
+        "sizeRaw": "4.5 kgs",
+        "unitPrice": 86.66,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/ariel-automatic-bukhoor-4-5kg/p/668641"
+      }
+    ],
+    "unsized": [],
+    "excluded": []
+  },
+  {
+    "family": "ariel downy",
+    "unit": "kg",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "carrefour",
+      "price": 479.99,
+      "sizeRaw": "8 Kg",
+      "unitPrice": 60,
+      "outlier": null,
+      "url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/ariel-detergent-powder-downy8kg/p/627338"
+    },
+    "cheapestUnit": {
+      "shop": "carrefour",
+      "price": 479.99,
+      "sizeRaw": "8 Kg",
+      "unitPrice": 60,
+      "outlier": null,
+      "url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/ariel-detergent-powder-downy8kg/p/627338"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "carrefour",
+        "price": 479.99,
+        "sizeRaw": "8 Kg",
+        "unitPrice": 60,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/ariel-detergent-powder-downy8kg/p/627338"
+      },
+      {
+        "shop": "metro",
+        "price": 489.95,
+        "sizeRaw": "8Kg",
+        "unitPrice": 61.24,
+        "outlier": null,
+        "url": "https://www.metro-markets.com/product/Ariel-Automatic-Powder-Downy8Kg/12258"
+      }
+    ],
+    "unsized": [],
+    "excluded": [
+      {
+        "shop": "noon",
+        "price": 850,
+        "sizeRaw": "8kg",
+        "kind": "third-party-seller",
+        "why": "sold by yahoo for all products, not by the shop",
+        "url": "https://www.noon.com/egypt-en/ariel-automatic-laundry-detergent-powder-with-touch-of-downy-freshness-8kg/ZFBCE690C283E676BF1C4Z/p/"
+      }
+    ]
+  },
+  {
     "family": "ariel lavender",
     "unit": "kg",
-    "packSizes": 4,
+    "packSizes": 5,
     "cheapestPack": {
       "shop": "metro",
       "price": 339.95,
@@ -72,6 +207,14 @@
         "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-low-suds-lavender-8kg"
       },
       {
+        "shop": "seoudi",
+        "price": 479.95,
+        "sizeRaw": "8 Kg",
+        "unitPrice": 59.99,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/ariel-automatic-powder-detergent-lavender-8-kg"
+      },
+      {
         "shop": "metro",
         "price": 489.95,
         "sizeRaw": "8Kg",
@@ -86,6 +229,22 @@
         "unitPrice": 75.54,
         "outlier": null,
         "url": "https://www.metro-markets.com/product/Ariel-Automatic-Powder-Lavender-4.5Kg/40419"
+      },
+      {
+        "shop": "seoudi",
+        "price": 364.95,
+        "sizeRaw": "4.5 kg",
+        "unitPrice": 81.1,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/ariel-automatic-powder-detergent-lavender-4-5-kg"
+      },
+      {
+        "shop": "carrefour",
+        "price": 389.99,
+        "sizeRaw": "4.5 Kg",
+        "unitPrice": 86.66,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/automatic-powder-detergent/ariel-detergent-powder-lavender4-5k/p/595239"
       }
     ],
     "unsized": [],
@@ -101,9 +260,91 @@
     ]
   },
   {
+    "family": "corn crystal",
+    "unit": "l",
+    "packSizes": 6,
+    "cheapestPack": {
+      "shop": "kheirzaman",
+      "price": 184.99,
+      "sizeRaw": "1.6l",
+      "unitPrice": 115.62,
+      "outlier": null,
+      "url": "https://www.kheirzaman.com/en/product/3477/Crystal%20Corn%20Oil%20-%201.6l"
+    },
+    "cheapestUnit": {
+      "shop": "kheirzaman",
+      "price": 238.99,
+      "sizeRaw": "2.2 Liter",
+      "unitPrice": 108.63,
+      "outlier": null,
+      "url": "https://www.kheirzaman.com/en/product/3478/Crystal Corn Oil - 2.2 Liter"
+    },
+    "packTrapPct": 6.4,
+    "unitRanked": [
+      {
+        "shop": "kheirzaman",
+        "price": 238.99,
+        "sizeRaw": "2.2 Liter",
+        "unitPrice": 108.63,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3478/Crystal Corn Oil - 2.2 Liter"
+      },
+      {
+        "shop": "kheirzaman",
+        "price": 390.99,
+        "sizeRaw": "3.5 Liter",
+        "unitPrice": 111.71,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3494/Crystal Corn Oil - 3.5 Liter"
+      },
+      {
+        "shop": "kheirzaman",
+        "price": 184.99,
+        "sizeRaw": "1.6l",
+        "unitPrice": 115.62,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3477/Crystal%20Corn%20Oil%20-%201.6l"
+      },
+      {
+        "shop": "carrefour",
+        "price": 314.99,
+        "sizeRaw": "2.2 Liters",
+        "unitPrice": 143.18,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/corn-oil/crystal-corn-oil-2-2-l/p/543987"
+      },
+      {
+        "shop": "carrefour",
+        "price": 518.5,
+        "sizeRaw": "3.5 L",
+        "unitPrice": 148.14,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/corn-oil/crystal-corn-oil-3-5l/p/419260"
+      },
+      {
+        "shop": "seoudi",
+        "price": 243.95,
+        "sizeRaw": "1.6 Liter",
+        "unitPrice": 152.47,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/crystal-corn-oil-1-6-liter"
+      },
+      {
+        "shop": "carrefour",
+        "price": 243.99,
+        "sizeRaw": "1.6 Liter",
+        "unitPrice": 152.49,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/corn-oil/crystal-corn-oil-1-6l/p/488093"
+      }
+    ],
+    "unsized": [],
+    "excluded": []
+  },
+  {
     "family": "crystal",
     "unit": "l",
-    "packSizes": 2,
+    "packSizes": 10,
     "cheapestPack": {
       "shop": "hyperone",
       "price": 123.5,
@@ -113,15 +354,71 @@
       "url": "https://www.hyperone.com.eg/en/900-6222000506014"
     },
     "cheapestUnit": {
-      "shop": "hyperone",
-      "price": 123.5,
-      "sizeRaw": "1L",
-      "unitPrice": 123.5,
+      "shop": "kheirzaman",
+      "price": 199.75,
+      "sizeRaw": "2.2 Liter",
+      "unitPrice": 90.8,
       "outlier": null,
-      "url": "https://www.hyperone.com.eg/en/900-6222000506014"
+      "url": "https://www.kheirzaman.com/en/product/3476/Crystal Sunflower Oil - 2.2 Liter"
     },
-    "packTrapPct": null,
+    "packTrapPct": 36,
     "unitRanked": [
+      {
+        "shop": "kheirzaman",
+        "price": 199.75,
+        "sizeRaw": "2.2 Liter",
+        "unitPrice": 90.8,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3476/Crystal Sunflower Oil - 2.2 Liter"
+      },
+      {
+        "shop": "kheirzaman",
+        "price": 457.75,
+        "sizeRaw": "5 Liter",
+        "unitPrice": 91.55,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3447/Crystal Sunflower Oil - 5 Liter"
+      },
+      {
+        "shop": "kheirzaman",
+        "price": 155.75,
+        "sizeRaw": "1.6l",
+        "unitPrice": 97.34,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3475/Crystal%20Sunflower%20Oil%20-%201.6l"
+      },
+      {
+        "shop": "carrefour",
+        "price": 252.99,
+        "sizeRaw": "2.2 Liters",
+        "unitPrice": 115,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/sunflower-oil/crystal-sunflower-oil-2-2-l/p/543989"
+      },
+      {
+        "shop": "carrefour",
+        "price": 596.99,
+        "sizeRaw": "5 Liter",
+        "unitPrice": 119.4,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/sunflower-oil/crystal-sunflower-oil-5l/p/447683"
+      },
+      {
+        "shop": "seoudi",
+        "price": 195.75,
+        "sizeRaw": "1.6 Liter",
+        "unitPrice": 122.34,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/crystal-sunflower-oil-1-6-liter"
+      },
+      {
+        "shop": "spinneys",
+        "price": 196.95,
+        "sizeRaw": "1.6 L",
+        "unitPrice": 123.09,
+        "outlier": null,
+        "url": "https://spinneys-egypt.com/en/product/crystal-sunflower-oil-1-6l"
+      },
       {
         "shop": "hyperone",
         "price": 123.5,
@@ -137,6 +434,22 @@
         "unitPrice": 123.5,
         "outlier": null,
         "url": "https://spinneys-egypt.com/en/product/crystal-sunflower-oil-1l"
+      },
+      {
+        "shop": "carrefour",
+        "price": 123.5,
+        "sizeRaw": "1 Liter",
+        "unitPrice": 123.5,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/sunflower-oil/crystal-sunflower-oil-1l/p/17706"
+      },
+      {
+        "shop": "noon",
+        "price": 211.1,
+        "sizeRaw": "1.6Liters",
+        "unitPrice": 131.94,
+        "outlier": null,
+        "url": "https://www.noon.com/egypt-en/sunflower-oil-1-6liters/N27711266A/p/"
       }
     ],
     "unsized": [],
@@ -145,7 +458,7 @@
   {
     "family": "dew downy valley",
     "unit": "l",
-    "packSizes": 2,
+    "packSizes": 3,
     "cheapestPack": {
       "shop": "spinneys",
       "price": 99.95,
@@ -181,6 +494,14 @@
         "url": "https://www.hyperone.com.eg/en/1-5413149637924"
       },
       {
+        "shop": "carrefour",
+        "price": 111.99,
+        "sizeRaw": "1 Liter",
+        "unitPrice": 111.99,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/fabric-softener/downy-softener-valley-dew-1l/p/139689"
+      },
+      {
         "shop": "metro",
         "price": 112.95,
         "sizeRaw": "1l",
@@ -195,14 +516,57 @@
         "unitPrice": 190,
         "outlier": null,
         "url": "https://www.amazon.eg/dp/B07MTZYGZ7"
-      },
+      }
+    ],
+    "unsized": [],
+    "excluded": [
       {
         "shop": "noon",
-        "price": 200,
+        "price": 185,
         "sizeRaw": "1L",
-        "unitPrice": 200,
-        "outlier": null,
+        "kind": "third-party-seller",
+        "why": "sold by Evolution E-commerce, not by the shop",
         "url": "https://www.noon.com/egypt-en/downy-fabric-softener-valley-dew-1l/Z5BC3CE9273E0D5503BF5Z/p/"
+      }
+    ]
+  },
+  {
+    "family": "dishwashing fairy lemon",
+    "unit": "l",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "carrefour",
+      "price": 304.99,
+      "sizeRaw": "2 Liter",
+      "unitPrice": 152.5,
+      "outlier": null,
+      "url": "https://www.carrefouregypt.com/mafegy/en/fairy-dishwashing-bulk-lemon-2l/p/624678"
+    },
+    "cheapestUnit": {
+      "shop": "carrefour",
+      "price": 304.99,
+      "sizeRaw": "2 Liter",
+      "unitPrice": 152.5,
+      "outlier": null,
+      "url": "https://www.carrefouregypt.com/mafegy/en/fairy-dishwashing-bulk-lemon-2l/p/624678"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "carrefour",
+        "price": 304.99,
+        "sizeRaw": "2 Liter",
+        "unitPrice": 152.5,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/fairy-dishwashing-bulk-lemon-2l/p/624678"
+      },
+      {
+        "shop": "seoudi",
+        "price": 319.95,
+        "sizeRaw": "2 L",
+        "unitPrice": 159.98,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/fairy-concentrated-dishwashing-liquid-with-lemon-scent-2-l"
       }
     ],
     "unsized": [],
@@ -211,7 +575,7 @@
   {
     "family": "juhayna",
     "unit": "l",
-    "packSizes": 2,
+    "packSizes": 3,
     "cheapestPack": {
       "shop": "hyperone",
       "price": 50.95,
@@ -237,6 +601,14 @@
         "unitPrice": 50.95,
         "outlier": null,
         "url": "https://www.hyperone.com.eg/en/1-6223000350065"
+      },
+      {
+        "shop": "carrefour",
+        "price": 53.5,
+        "sizeRaw": "1 Liter",
+        "unitPrice": 53.5,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/full-cream-milk/juhayna-full-cream-milk-1l/p/12721"
       }
     ],
     "unsized": [],

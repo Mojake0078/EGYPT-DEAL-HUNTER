@@ -77,13 +77,15 @@ const out = rows.map((r) => {
   const apiOnly = r.verified === 'api'
   const status = !r.confirmed
     ? 'NOT VERIFIED'
-    : apiOnly
-      ? 'API ONLY'
-      : conflict
-        ? 'CONFLICTING SOURCES'
-        : id.confident
-          ? 'VERIFIED'
-          : 'PARTIALLY VERIFIED'
+    : (r as { unavailable?: boolean }).unavailable
+      ? 'UNAVAILABLE'
+      : apiOnly
+        ? 'API ONLY'
+        : conflict
+          ? 'CONFLICTING SOURCES'
+          : id.confident
+            ? 'VERIFIED'
+            : 'PARTIALLY VERIFIED'
   return {
     product: r.productTitle,
     url: r.url,
@@ -117,6 +119,9 @@ const out = rows.map((r) => {
     condition: /refurbish|renewed|open[ -]box|pre-?owned/i.test(r.productTitle) ? 'refurbished' : 'new',
     stock: r.stock ?? null,
     seller: r.seller ?? null,
+    // A shop that could not be read at all is a blind spot in the comparison, and the
+    // record has to say so instead of looking like ordinary coverage.
+    unreachable: (r as { unreachable?: string | null }).unreachable ?? null,
     // The offer travels with the price: without it the row cannot say whether it is old.
     offer: r.offer ?? null,
     // The page's own end date is before the read: an expired offer, so not a current price.
@@ -130,6 +135,8 @@ const out = rows.map((r) => {
     query: r.q,
     category: r.cat,
     note: [r.note, conflict?.note].filter(Boolean).join(' | '),
+    // A caveat stated in the working ledger travels into every place the price is quoted.
+    caveat: (r as { caveat?: string | null }).caveat ?? null,
   }
 })
 
@@ -194,15 +201,20 @@ for (const c of clustersForMedian) {
 }
 out.forEach((r, i) => {
   const v = verdicts.get(i)!
+  // Two different things come out of the verdict. A kind is a reason the row cannot be compared
+  // and it leaves the comparison. `dear` on its own is only a flag: the shop's own price, far
+  // above the others, stays with a note, because the number is real and hiding it hides a price.
   ;(r as Record<string, unknown>).outlier = v.kind ? { kind: v.kind, why: v.why, shopper: v.shopper } : null
+  ;(r as Record<string, unknown>).extraordinary = !v.kind && v.dear ? v.why : null
 })
 
 const order = {
   VERIFIED: 0,
   'PARTIALLY VERIFIED': 1,
-  'CONFLICTING SOURCES': 2,
-  'API ONLY': 3,
-  'NOT VERIFIED': 4,
+  UNAVAILABLE: 2,
+  'CONFLICTING SOURCES': 3,
+  'API ONLY': 4,
+  'NOT VERIFIED': 5,
 } as Record<string, number>
 out.sort(
   (a, b) =>
@@ -223,7 +235,8 @@ for (const r of out) {
   if (!r.productKey || r.status === 'NOT VERIFIED') continue
   // A product nobody can buy, a pack of six and one seller's asking price are not
   // comparisons: each is excluded by the kind classifyOffer gave it.
-  if (r.outlier) continue
+  // A confirmed price for something the page says is not for sale is not a comparison.
+  if (r.status === 'UNAVAILABLE' || r.outlier) continue
   const id = productIdentity(r.product)
   const home = clusters.find((c) => c.ids.some((other) => sameProduct(id, other)))
   if (home) {
@@ -244,6 +257,7 @@ console.log(
     offerEnded: `${offerEnded} rows show an offer that had already ended when read`,
     byStatus,
     apiOnly: out.filter((r) => r.status === 'API ONLY').length,
+    unavailable: out.filter((r) => r.status === 'UNAVAILABLE').length,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,
   }),
