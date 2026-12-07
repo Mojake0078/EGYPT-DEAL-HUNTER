@@ -192,7 +192,8 @@ const readWindow = (
   if (!times.length) return '؟'
   const lo = when(new Date(Math.min(...times)).toISOString())
   const hi = when(new Date(Math.max(...times)).toISOString())
-  return lo === hi ? lo : `${lo} \u2192 ${hi}`
+  // Always both ends, even when they are the same: one column, one shape.
+  return `${lo} \u2192 ${hi}`
 }
 
 /**
@@ -204,10 +205,22 @@ const outOfLine = (c: { differencePct: number; priciest: { shop: string } }) =>
   c.differencePct >= 30 ? `${name(c.priciest.shop)} (+${c.differencePct}%)` : 'الفرق عادي'
 
 /** A price with the seller and whose stock it is: the shop's own, or somebody selling there. */
-const offerSide = (p: { shop: string; price: number; seller: string | null; fromApi: boolean }) => {
+const stockAr = (stock: string | null | undefined) => {
+  if (!stock) return 'المخزون مش مقروء'
+  if (/out_?of_?stock|sold ?out|unavailable/i.test(stock)) return 'خلص'
+  return 'متوفر'
+}
+
+const offerSide = (p: {
+  shop: string
+  price: number
+  seller: string | null
+  fromApi: boolean
+  stock?: string | null
+}) => {
   const base = `${name(p.shop)} ${money(p.price)}${p.fromApi ? '\u2020' : ''}`
-  if (!p.seller) return `${base} (المحل نفسه)`
-  return isOwnStock(p.shop, p.seller) ? `${base} (المحل نفسه)` : `${base} (بائع على السوق: ${p.seller})`
+  const who = !p.seller || isOwnStock(p.shop, p.seller) ? 'المحل نفسه' : `بائع على السوق: ${p.seller}`
+  return `${base} (${who} · ${stockAr(p.stock)})`
 }
 
 // Counted over the offers the table below actually prints, not over every offer that survived the
@@ -256,14 +269,14 @@ const electronicsLines = [
   '|---|---|---|---|---|---|---|',
   ...offers.map(
     (c) =>
-      `| ${c.product} | ${offerSide(c.cheapest)} | ${offerSide(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${readWindow(c)} | ${outOfLine(c)} | ${noteAr(c.note)} |`,
+      `| ${c.product} | ${offerSide(c.cheapest)}${/out_?of_?stock|sold ?out|unavailable/i.test(c.cheapest.stock ?? '') ? ' — **الأرخص مش متوفر للبيع**' : ''} | ${offerSide(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${readWindow(c)} | ${outOfLine(c)} | ${noteAr(c.note)} |`,
   ),
   '',
   '**مين برّه السوق:** العرض اللي بيطلب 30% أو أكتر فوق عرض تاني لنفس الموديل هو اللي محتاج نظرة، والصف بيسميه ببائعه. أقل من كده فرق عادي ومش بنخترع حكم.',
   '',
   // Recorded facts about what is NOT in the table, with the date they were read. A named gap is
   // honest; a guessed price is not.
-  '**اللي مش في الجدول:**',
+  '**حاجات لازم تعرفها عن الجدول:**',
   '- أمازون: مقفول على مستوى المنصة، فمش مقروء لا الصفحة ولا البائع (16 صف في الدفتر).',
   '- كارفور: موبايل A56 اللي عليها مكتوب "Sold & Delivered by : Radio Talaat" (28,139 ج.م، اتقرأ 07/12 06:02) فالصف اتسجل باسم البائع وداخل الجدول كبائع على السوق، مش كارفور نفسه.',
   '- الصفوف اللي البائع فيها مش مقروء مابتظهرش هنا خالص، وبتتسجل في الدفتر باسم "البائع مش مقروء" — مش "المحل بيبيع بنفسه".',

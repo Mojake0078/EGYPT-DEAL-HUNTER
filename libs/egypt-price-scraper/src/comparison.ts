@@ -59,6 +59,11 @@ export interface Side {
   url: string
   readAt: string | null
   /**
+   * Whether it can actually be bought, as the page said it. Null means nobody read the stock
+   * state, which is not the same as "in stock": a price you cannot buy is half an answer.
+   */
+  stock: string | null
+  /**
    * Who sells it there, when the shop hosts other sellers. A price from a marketplace
    * without this reads as the shop's own price, and the reader fills in the shop's name
    * himself and is wrong: the 12.6% "saving" on a Samsung 43 was HyperOne against a
@@ -383,6 +388,7 @@ export function buildComparisons(rows: LedgerRow[], options: CompareOptions = {}
         url: cheapest.url,
         readAt: cheapest.recordedAt ?? null,
         seller: cheapest.seller ?? null,
+        stock: cheapest.stock ?? null,
         fromApi: cheapest.status === 'API ONLY',
       },
       priciest: {
@@ -391,6 +397,7 @@ export function buildComparisons(rows: LedgerRow[], options: CompareOptions = {}
         url: priciest.url,
         readAt: priciest.recordedAt ?? null,
         seller: priciest.seller ?? null,
+        stock: priciest.stock ?? null,
         fromApi: priciest.status === 'API ONLY',
       },
       difference,
