@@ -35,6 +35,14 @@ export interface LedgerRow {
   seller?: string | null
   /** True when the seller string was actually read from this listing's page. False or absent means nobody looked. */
   sellerRead?: boolean
+  /** The shop's own before-discount price, when the page shows one. */
+  struckPrice?: number | null
+  /** True when the page was actually read for a struck price. False or absent means nobody looked. */
+  struckPriceRead?: boolean
+  /** The delivery window the page promised, in its own words. */
+  delivery?: string | null
+  /** True when the page was actually read for a delivery window. False or absent means nobody looked. */
+  deliveryRead?: boolean
   /** Set when the shop could not be read at all, with the reason. Such a row is a blind spot, not coverage. */
   unreachable?: string | null
   stock?: string | null
@@ -63,6 +71,8 @@ export interface Side {
    * state, which is not the same as "in stock": a price you cannot buy is half an answer.
    */
   stock: string | null
+  /** Three-state view of each optional field, so a consumer cannot read "unread" as "silent". */
+  fields: { stock: FieldState; seller: FieldState; struckPrice: FieldState; delivery: FieldState }
   /**
    * Who sells it there, when the shop hosts other sellers. A price from a marketplace
    * without this reads as the shop's own price, and the reader fills in the shop's name
@@ -207,6 +217,22 @@ export const REVIEWED_MARKETPLACE_SELLERS = new Set([
   'yalla-tager',
   'go shop',
 ])
+
+/**
+ * The three states any optional field can be in. A null used to mean both "the page said nothing"
+ * and "nobody looked", and a rule that consumes it resolves to whichever reading lets the row pass.
+ * So every optional field says which it is, and only 'silent' may be treated as a pass.
+ *
+ *   read   — the page was read and carried a value
+ *   silent — the page was read and carried nothing
+ *   unread — nobody looked
+ */
+export type FieldState = 'read' | 'silent' | 'unread'
+
+export function fieldState(value: unknown, wasRead: boolean | undefined): FieldState {
+  if (wasRead !== true) return 'unread'
+  return value == null ? 'silent' : 'read'
+}
 
 const sellerKey = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -389,6 +415,12 @@ export function buildComparisons(rows: LedgerRow[], options: CompareOptions = {}
         readAt: cheapest.recordedAt ?? null,
         seller: cheapest.seller ?? null,
         stock: cheapest.stock ?? null,
+        fields: {
+          stock: fieldState(cheapest.stock, cheapest.stock != null ? true : (cheapest as { stockRead?: boolean }).stockRead),
+          seller: fieldState(cheapest.seller, cheapest.sellerRead ?? (cheapest.seller != null ? true : undefined)),
+          struckPrice: fieldState(cheapest.struckPrice, cheapest.struckPriceRead),
+          delivery: fieldState(cheapest.delivery, cheapest.deliveryRead),
+        },
         fromApi: cheapest.status === 'API ONLY',
       },
       priciest: {
@@ -398,6 +430,12 @@ export function buildComparisons(rows: LedgerRow[], options: CompareOptions = {}
         readAt: priciest.recordedAt ?? null,
         seller: priciest.seller ?? null,
         stock: priciest.stock ?? null,
+        fields: {
+          stock: fieldState(priciest.stock, priciest.stock != null ? true : (priciest as { stockRead?: boolean }).stockRead),
+          seller: fieldState(priciest.seller, priciest.sellerRead ?? (priciest.seller != null ? true : undefined)),
+          struckPrice: fieldState(priciest.struckPrice, priciest.struckPriceRead),
+          delivery: fieldState(priciest.delivery, priciest.deliveryRead),
+        },
         fromApi: priciest.status === 'API ONLY',
       },
       difference,

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildComparisons, type LedgerRow } from '../src/comparison.js'
+import { buildComparisons, fieldState, type LedgerRow } from '../src/comparison.js'
 
 const row = (o: Partial<LedgerRow>): LedgerRow => ({
   product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H',
@@ -359,4 +359,15 @@ test('comparison: Raya is a marketplace, and its own stock is Raya Shop', () => 
   ])
   assert.equal(own.comparisons.length, 1)
   assert.equal(own.comparisons[0].cheapest.shop, 'raya')
+})
+
+test('comparison: an unread field is never the same value as a field the page left empty', () => {
+  // The rule that came out of the seller bug, applied to every optional field: a null that means
+  // "nobody looked" must be distinguishable from a null that means "the page said nothing",
+  // because a rule may only treat the second as a pass.
+  assert.equal(fieldState(84000, true), 'read')
+  assert.equal(fieldState(null, true), 'silent')
+  assert.equal(fieldState(null, false), 'unread')
+  assert.equal(fieldState(null, undefined), 'unread')
+  assert.notEqual(fieldState(null, undefined), fieldState(null, true))
 })
