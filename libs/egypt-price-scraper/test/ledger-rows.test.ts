@@ -71,9 +71,10 @@ test('ledger rows: a price not read off a product page is refused, with the reas
   ])
   assert.deepEqual(
     rejected.map((r) => r.reason),
-    ['no page read', 'no page read', 'search page only', 'api only'],
+    ['no page read', 'no page read', 'search page only'],
   )
-  assert.equal(accepted.length, 2)
+  // The API row is kept: it is a real reading of the shop's own data, marked apart.
+  assert.equal(accepted.length, 3)
 })
 
 test('ledger rows: every input row is either accepted or rejected, none vanishes', () => {

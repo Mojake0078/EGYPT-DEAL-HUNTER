@@ -71,13 +71,18 @@ const tooOld = rows.filter((r) => (ageHours(r.at) ?? 0) > STALE_AFTER_HOURS).len
 const out = rows.map((r) => {
   const id = productIdentity(r.productTitle)
   const conflict = CONFLICTS.find((c) => c.shop === r.shop && c.match.test(r.productTitle))
+  // A price the shop's own API gave is not a page price: it is a reading of the shop's
+  // data that can disagree with the page, and it is counted in its own column.
+  const apiOnly = r.verified === 'api'
   const status = !r.confirmed
     ? 'NOT VERIFIED'
-    : conflict
-      ? 'CONFLICTING SOURCES'
-      : id.confident
-        ? 'VERIFIED'
-        : 'PARTIALLY VERIFIED'
+    : apiOnly
+      ? 'API ONLY'
+      : conflict
+        ? 'CONFLICTING SOURCES'
+        : id.confident
+          ? 'VERIFIED'
+          : 'PARTIALLY VERIFIED'
   return {
     product: r.productTitle,
     url: r.url,
@@ -187,10 +192,13 @@ out.forEach((r, i) => {
   ;(r as Record<string, unknown>).outlier = v.kind ? { kind: v.kind, why: v.why, shopper: v.shopper } : null
 })
 
-const order = { VERIFIED: 0, 'PARTIALLY VERIFIED': 1, 'CONFLICTING SOURCES': 2, 'NOT VERIFIED': 3 } as Record<
-  string,
-  number
->
+const order = {
+  VERIFIED: 0,
+  'PARTIALLY VERIFIED': 1,
+  'CONFLICTING SOURCES': 2,
+  'API ONLY': 3,
+  'NOT VERIFIED': 4,
+} as Record<string, number>
 out.sort(
   (a, b) =>
     (order[a.status] ?? 9) - (order[b.status] ?? 9) ||
@@ -227,6 +235,7 @@ console.log(
     offerFilter: `${coverage.either} of ${coverage.shops} shops publish a discount or an offer end (discount ${coverage.discount}, end ${coverage.endsAt})`,
     olderThanHours: `${tooOld} rows older than ${STALE_AFTER_HOURS}h`,
     byStatus,
+    apiOnly: out.filter((r) => r.status === 'API ONLY').length,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,
   }),

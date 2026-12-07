@@ -8,9 +8,14 @@
  * shop is rejected with a reason and recorded, not dropped.
  *
  * The same rule covers where the number came from. A price taken off a search page, or
- * off an API, or never confirmed against a page at all, is not a price the shop is
- * standing behind: those rows are refused with their own reasons rather than printed
- * beside rows that were read off a product page.
+ * never confirmed against a page at all, is not a price the shop is standing behind:
+ * those rows are refused with their own reasons rather than printed beside rows that
+ * were read off a product page.
+ *
+ * A price from the shop's own API is kept, and kept apart. It is a real reading of the
+ * shop's own data, and where it disagrees with the page that disagreement is the most
+ * useful thing in the row - but it is not a page price, so it carries its own status
+ * and is counted in its own column instead of being mixed in with the rest.
  *
  * This exists because one did get in. Metro, query "Persil powder 2.5kg", 199.95, no
  * product URL: Metro returned no matching listing at the re-check, the price kept its
@@ -26,7 +31,6 @@ export type RejectionReason =
   | 'no read time'
   | 'no page read'
   | 'search page only'
-  | 'api only'
   | 'stale'
 
 export interface RejectedRow {
@@ -73,9 +77,7 @@ export function partitionRows<
               ? 'no page read'
               : row.verified.startsWith('page adopted')
                 ? 'search page only'
-                : row.verified === 'api'
-                  ? 'api only'
-                  : null
+                : null
     if (reason) {
       rejected.push({ reason, shop: row.shop ?? null, price: row.price ?? null, query: row.q ?? null, row: row as unknown as Record<string, unknown> })
       continue
