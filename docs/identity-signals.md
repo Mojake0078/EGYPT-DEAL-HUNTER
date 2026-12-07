@@ -5,11 +5,7 @@ the ledger and reading its structured data. Both routes were tested because both
 be better than matching on the title. Both are closed. The numbers are here so nobody
 spends another night on them.
 
-Sample: the 87 rows of the committed ledger, 87 pages fetched. One further row exists in
-the working ledger and has no page at all - Metro, query "Persil powder 2.5kg", 199.95,
-where Metro returned no matching listing at the re-check, so it carries no URL and is
-excluded from the committed ledger. That is a price with no page behind it, not a shop
-that failed to load, and it is the reason the two counts differ by one.
+Sample: the 87 rows of the committed ledger, 87 pages fetched.
 
 ## 1. Barcode (GTIN): not published. 0 of 25.
 
@@ -77,6 +73,33 @@ it.
 Reopens if: the brand is read only from shops that publish a product brand rather than a
 distributor's or a marketplace's (a per-shop allow-list, itself a maintenance cost), **and**
 a real mismatch is known to exist that the flag would have caught.
+
+## Open item: a row carrying a price and no URL
+
+The working ledger holds one row that the committed ledger does not: **Metro, query
+"Persil powder 2.5kg", 199.95, no product URL.** Metro returned no matching listing when
+the row was re-checked, so the price kept its number and lost its page.
+
+This is not a shop that failed to load and it is not a footnote to a row count. It is the
+ledger accepting a price with nothing behind it, which is the one thing a price ledger
+cannot do. The row is unconfirmed and excluded from the committed file, so no comparison
+uses it - but nothing in the builder refuses a row for having no URL, it only filters one
+out silently. A price with no page should be a visible rejected row with a reason, not an
+absence.
+
+Not fixed tonight. It is the first thing to fix in the ledger builder.
+
+## Are the prices themselves reproducible?
+
+Ten rows of the committed ledger, every eighth row, each URL opened again at 04:01 EET and
+its price read the same way the ledger read it.
+
+**Ten of ten returned exactly the ledger price.** No row had moved and no page had lost its
+price block, across Amazon (buy box), Noon, Spinneys, Metro and Raya (JSON-LD).
+
+So the ledger's numbers reproduce from their own URLs; the Metro row is a single row with
+no URL rather than evidence that the file is unverifiable. A larger sample would be a
+different claim - this is ten rows, and it is a spot check, not an audit.
 
 ## What this leaves
 
