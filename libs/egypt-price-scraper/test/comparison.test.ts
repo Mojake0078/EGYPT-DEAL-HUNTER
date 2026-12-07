@@ -184,3 +184,50 @@ test('comparison: a partially verified price still compares with nothing', () =>
   assert.equal(comparisons.length, 0)
   assert.equal(excluded.some((e) => e.reason === 'not verified' && e.detail === 'PARTIALLY VERIFIED'), true)
 })
+
+test('comparison: two pack sizes of one grocery product never compare', () => {
+  // Ariel Lavender powder at 8 kg and at 4.5 kg is not a saving, it is a smaller box.
+  const { comparisons } = buildComparisons([
+    row({ shop: 'spinneys', price: 479.95, product: 'Ariel Automatic Laundry Powder Lavender, 8 kg' }),
+    row({ shop: 'seoudi', price: 364.95, product: 'Ariel Automatic Powder Detergent, Lavender - 4.5 kg', status: 'API ONLY' }),
+  ])
+  assert.equal(comparisons.length, 0)
+})
+
+test('comparison: a pack of two is not the single pack', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'carrefour', price: 479.99, product: 'Ariel Automatic Laundry Powder Detergent with Lavender Scent - 8 Kg' }),
+    row({ shop: 'noon', price: 412.95, product: 'Ariel Automatic Powder Detergent - 4.5 kg + 350 ml, Pack of 2', status: 'API ONLY' }),
+  ])
+  assert.equal(comparisons.length, 0)
+})
+
+test('comparison: noon Grocery on noon is the shop, not a marketplace seller', () => {
+  // The shop's own grocery arm is noon. Marking it as a third-party seller would tell a
+  // reader that Noon's price is somebody else's asking price.
+  const { comparisons } = buildComparisons([
+    row({ shop: 'kheirzaman', price: 155.75, product: 'Crystal Sunflower Oil - 1.6l' }),
+    row({
+      shop: 'noon',
+      price: 211.1,
+      product: 'Crystal Sunflower Oil 1.6Liters',
+      seller: 'noon Grocery',
+    }),
+  ])
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].kind, 'shop vs shop')
+})
+
+test('comparison: a real third-party seller keeps the marketplace mark', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+    row({
+      shop: 'noon',
+      price: 17684,
+      product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H',
+      seller: 'Super M',
+    }),
+  ])
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].kind, 'shop vs marketplace seller')
+})

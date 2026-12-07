@@ -64,12 +64,19 @@ const blind = [...new Set(unreachable.map((r) => r.shop))].map((shop) => {
   return { shop, rows: mine.length, why: (mine[0] as { unreachable?: string }).unreachable ?? '' }
 })
 
+/** The later of the two reads: the moment both prices in the row were true. */
+const laterRead = (c: { cheapest: { readAt: string | null }; priciest: { readAt: string | null } }) =>
+  [c.cheapest.readAt, c.priciest.readAt]
+    .filter((x): x is string => !!x)
+    .sort()
+    .pop() ?? null
+
 const lines = [
   '| المنتج | الأرخص | الأغلى | الفرق | اتقرأ |',
   '|---|---|---|---|---|',
   ...comparisons.map(
     (c) =>
-      `| ${c.product}${c.kind === 'shop vs shop' ? '' : ' \u2731'} | ${side(c.cheapest)} | ${side(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${when(c.cheapest.readAt)} |`,
+      `| ${c.product}${c.kind === 'shop vs shop' ? '' : ' \u2731'} | ${side(c.cheapest)} | ${side(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${when(laterRead(c))} |`,
   ),
 ]
 const flagged = comparisons.filter((c) => c.note)

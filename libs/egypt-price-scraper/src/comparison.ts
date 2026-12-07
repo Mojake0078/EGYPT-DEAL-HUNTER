@@ -259,7 +259,11 @@ export function buildComparisons(rows: LedgerRow[]): { comparisons: Comparison[]
       },
       difference,
       differencePct,
-      kind: cheapest.seller || priciest.seller ? 'shop vs marketplace seller' : 'shop vs shop',
+      // "noon Grocery" sells on noon and is noon; "Super M" sells on noon and is not.
+      // A seller's name on the row is not by itself a third party.
+      kind: [cheapest, priciest].some((r) => r.seller != null && !sellerIsShop(r.seller, r.shop))
+        ? 'shop vs marketplace seller'
+        : 'shop vs shop',
       prices: list.map((r) => ({ shop: r.shop, price: r.price, seller: r.seller ?? null, fromApi: r.status === 'API ONLY' })),
       modelCodes,
       note: notes.length ? notes.join('; ') : null,
