@@ -102,3 +102,25 @@ test('confirm: an Amazon page with no buy box has no price, and says out of stoc
   assert.equal(p.price, null)
   assert.equal(p.stock, 'out_of_stock')
 })
+
+test('confirm: a price published in Arabic-Indic digits with the Arabic decimal separator', () => {
+  // U+066B is the Arabic decimal separator, not a full stop: read as one it splits
+  // ١٢٣٫٥٠ into two numbers, and read as neither the page looks like it has no price.
+  const html = `<html><head><script type="application/ld+json">${JSON.stringify({
+    '@type': 'Product',
+    name: 'أريل ٨ كجم',
+    offers: { '@type': 'Offer', price: '١٢٣٫٥٠', priceCurrency: 'EGP', availability: 'http://schema.org/InStock' },
+  })}</script></head><body></body></html>`
+  const p = productFromHtml(html)
+  assert.equal(p.price, 123.5)
+  assert.equal(p.currency, 'EGP')
+})
+
+test('confirm: Arabic thousands separator does not become a decimal point', () => {
+  const html = `<html><head><script type="application/ld+json">${JSON.stringify({
+    '@type': 'Product',
+    name: 'تليفزيون',
+    offers: { '@type': 'Offer', price: '١٤٬٢٤٩٫٠٠', priceCurrency: 'EGP' },
+  })}</script></head><body></body></html>`
+  assert.equal(productFromHtml(html).price, 14249)
+})

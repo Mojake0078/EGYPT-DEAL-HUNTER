@@ -93,3 +93,8 @@ test('display unit: a 50ml roll-on is priced per 100ml, not per litre', () => {
   assert.equal(displayUnitPrice(30, normaliseSize('50 g'))?.value, 60)
   assert.equal(displayUnitPrice(479.95, normaliseSize('8 kg'))?.label, '59.99 EGP per kg')
 })
+
+test('unit price: the Arabic decimal separator ٫ is a decimal point, not a full stop', () => {
+  assert.equal(normaliseSize('١٫٥ لتر')?.quantity, 1.5)
+  assert.equal(displayUnitPrice(30, normaliseSize('٥٠ جم'))?.label, '60 EGP per 100g')
+})
