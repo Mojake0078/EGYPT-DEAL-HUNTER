@@ -188,6 +188,10 @@ const electronicsLines = [
   '# مقارنة الإلكترونيات',
   '',
   `${electronics.length} منتج إلكتروني عند أكتر من محل، كل سعر مقروء من صفحة المنتج نفسه ومعاه وقت القراءة. البائع مكتوب جنب السعر لو المحل بيستضيف بائعين تانيين، والسعر اللي مش سعر المحل مش داخل الجدول.`,
+  // A recorded change, not a computed one: on 7 Dec 2026 the Samsung A56 row moved from shop-to-shop
+  // to shop-to-seller when "Rayashop Mobile" stopped counting as Raya itself. It is printed so the
+  // table's own history is visible instead of a row quietly disappearing.
+  'صف واحد (سامسونج A56) اتنقل من "محل ضد محل" لـ"محل ضد بائع" لما اسم البائع مابقاش دليل على إنه المحل نفسه.',
   '',
   '| المنتج | الأرخص | الأغلى | الفرق | اتقرأ | مين برّه السوق | ملاحظة |',
   '|---|---|---|---|---|---|---|',

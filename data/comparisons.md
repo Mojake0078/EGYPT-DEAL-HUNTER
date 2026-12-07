@@ -1,13 +1,12 @@
 # مقارنة الأسعار
 
-22 منتج عند أكتر من محل، من 118 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
+21 منتج عند أكتر من محل، من 118 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
 
 كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.
 
 | المنتج | الأرخص | الأغلى | الفرق | اتقرأ |
 |---|---|---|---|---|
 | Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine | B.TECH 43,399.00 | Dream2000 69,990.00 | 26,591.00 (61.3%) | 07/12 04:32 |
-| SAMSUNG Galaxy A56 Dual SIM, 256GB, 8GB RAM, 5G - Awesome Graphite | Raya 27,299.00 (بائع: Rayashop Mobile) | B.TECH 28,660.00 | 1,361.00 (5%) | 07/12 05:58 |
 | Samsung LED TV - 43 Inch - Crystal UHD - Vision AI Smart - 2026 - 43U8000H | HyperOne 15,699.00 | Raya 16,999.00 (بائع: Raya Shop) | 1,300.00 (8.3%) | 07/12 05:57 |
 | Jbl Go 4 Portable Bluetooth Speaker , Squad | B.TECH 1,849.00 | Kimostore 2,090.00 | 241.00 (13%) | 07/12 04:32 |
 | Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H | Raya 22,499.00 (بائع: Raya Shop) | HyperOne 22,699.00 | 200.00 (0.9%) | 07/12 05:53 |
@@ -39,11 +38,11 @@
 - Noon 790.00 — Logitech G102 Light Sync Gaming Mouse with Customizable RGB  — sold by Hardware Market, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 2,417.94 — Persil Washing Powder for Automatic Washing Machines - 8 kg — sold by Dataflow Creative, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Raya 1,798.00 — Philips EasySpeed Steam Iron, 2000 Watt, Red - GC1742/46 ( I — sold by Jumpo Electronics, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
+- Raya 27,299.00 — SAMSUNG Galaxy A56 Dual SIM, 256GB, 8GB RAM, 5G - Awesome Gr — sold by Rayashop Mobile, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 17,684.00 — Samsung 43 Inch Crystal UHD U8000H 4K Smart TV (2026 - Inter — sold by Super M, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 
 **مش محسوبة كتوفير قبل ما تتراجع:**
 - Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine — dream2000: LE 69,990 with a struck-through LE 84,000 beside it, so it is a markdown of 16.7% from that shop's own list, not the list price; amazon.eg lists 63,500 but its page cannot be read, so that is a blind spot and not a third price
-- SAMSUNG Galaxy A56 Dual SIM, 256GB, 8GB RAM, 5G - Awesome Gr — raya: the page's Seller Information block says Sold By Rayashop Mobile, so this is a seller account on Raya's marketplace and not the Raya Shop listing; the name is Raya-branded but I could not confirm the account is Raya itself
 - Samsung LED TV - 43 Inch - Crystal UHD - Vision AI Smart - 2 — the model codes differ only in their suffix (43U8000H / U8000H / UA43U8000H)
 - Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Rec — the model codes differ only in their suffix (U8000H / UA55U8000H / UA55U8000HGXXP)
 

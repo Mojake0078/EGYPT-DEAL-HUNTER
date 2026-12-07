@@ -548,6 +548,23 @@ function dropNetworkSpecs(title: string): string {
   return PHONE.test(title) ? title.replace(NETWORK, ' ') : title
 }
 
+/**
+ * THE RULE FOR ANY CHECK ON IDENTITY, written here because this is where the next one goes:
+ *
+ *   A check must test what a token MEANS in its position, never that it is PRESENT.
+ *
+ * Every identity bug in this file has been the same defect wearing a different title. On 7 Dec 2026
+ * alone: the model reader found a letter and a number in "A56" and concluded "the article a plus 56";
+ * the size check found a number in common between 128 GB and 256 GB (the 8 GB of RAM) and concluded
+ * "the same phone"; the seller check found the shop's name inside "Rayashop Mobile" and concluded
+ * "the shop"; the offer check found a seller string on noon's own grocery arm and concluded "a
+ * stranger". Presence is cheap and it is always there; meaning is the question.
+ *
+ * So before writing the next rule, ask it directly: could this rule pass on a title where the token
+ * means something else? "5G" is a network, not five grams. "43 inch" is a panel, not a pack. "A56" is
+ * a model family, not an article. If the rule can pass while the token means something else, it is
+ * not finished, and the test to write is the title where the token means the other thing.
+ */
 export function productIdentity(title: string): Identity {
   // "with touch of downy" is how two shops say the same variant: the fingerprint word is
   // "downy", and the phrase in front of it is the copywriter's, not a second product.

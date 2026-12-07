@@ -137,24 +137,58 @@ const MARKETPLACE = new Set([
 ])
 
 /**
- * Is this seller the shop itself? "noon" sells on noon; "Super M" sells on noon.
- * Kept for readers of the ledger: the comparison does not hide a third-party row any
- * more, it names the seller beside the price.
+ * A shop's own trading names, one entry per name there is evidence for, and nothing else.
+ *
+ * An offer is the shop's own stock only when its seller string equals one of these exactly. A name
+ * that merely contains the shop's name is a different business: "Rayashop Mobile" on Raya is a
+ * seller account, not Raya Shop. Trimming a name until it matches ("Rayashop" minus "Mobile") is
+ * not proof of ownership either; it only removes the word that made the doubt visible.
+ *
+ * Everything not on this list is a marketplace seller until someone adds it here, with evidence,
+ * and the guard in test/seller-allowlist.test.ts fails on any seller string that has not been
+ * looked at. By 7 Dec 2026 that had happened five times in one night (Super M on noon, Raya's
+ * marketplace, Jumpo Electronics, Raya Distribution, Rayashop Mobile): a seller is a stranger
+ * until a list says otherwise, because that is the normal structure of Egyptian electronics retail.
+ */
+export const SHOP_TRADING_NAMES: Record<string, string[]> = {
+  // noon's grocery arm trades as "noon Grocery" and is noon; its marketplace sellers are everyone else.
+  noon: ['noon', 'noon grocery'],
+  amazon: ['amazon.eg', 'amazon', 'souq.com'],
+  // Raya's own stock trades as "Raya Shop". "Rayashop Mobile" is not on this list on purpose.
+  raya: ['raya shop', 'raya'],
+  btech: ['b.tech', 'btech'],
+  dream2000: ['dream 2000', 'dream2000'],
+  kimostore: ['kimo store', 'kimostore'],
+  elbadr: ['elbadr', 'el badr'],
+}
+
+/** Seller strings already read and found to belong to someone other than the shop. */
+export const REVIEWED_MARKETPLACE_SELLERS = new Set([
+  'super m',
+  'jumpo electronics',
+  'raya distribution',
+  'rayashop mobile',
+  'yahoo for all products',
+  'techmart marketplace',
+  'smart home',
+  'miracle trading',
+  'hardware market',
+  'gearhub',
+  'evolution e-commerce',
+  'dataflow creative',
+])
+
+const sellerKey = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/**
+ * Is this seller the shop itself? Only an exact match against a name on the shop's own list.
+ * Kept for readers of the ledger: the comparison does not hide a third-party row any more, it
+ * names the seller beside the price.
  */
 function sellerIsShop(seller: string, shop: string): boolean {
-  const slug = (v: string) => v.toLowerCase().replace(/[^a-z]/g, '')
-  const [a, b] = [slug(seller), slug(shop)]
-  if (!a || !b) return false
-  if (a === b || a.includes(b) || b.includes(a)) return true
-  // The shop's trading name, where it differs from its id.
-  const TRADING: Record<string, RegExp> = {
-    amazon: /amazon/i,
-    noon: /noon/i,
-    btech: /b\.?tech/i,
-    dream2000: /dream\s?2000/i,
-    kimostore: /kimo/i,
-  }
-  return TRADING[shop]?.test(seller) ?? false
+  const names = SHOP_TRADING_NAMES[shop]
+  if (!names) return false
+  return names.some((n) => sellerKey(n) === sellerKey(seller))
 }
 
 /** Tokens the model reader picks up that are a display or marketing spec, not a model. */
