@@ -383,8 +383,12 @@ const KINDS: [RegExp, string][] = [
   [/\btea\b/, 'tea'],
 ]
 
-/** A model code: letters and digits together ("UA43F6000FUXEG", "U8000H", "GC1742/46", "A56"). */
-const MODEL_RE = /[a-z]{0,4}\d{1,}[a-z0-9]*(?:[\/-][a-z0-9]+)*/gi
+/**
+ * A model code: letters and digits together ("UA43F6000FUXEG", "U8000H", "GC1742/46", "A56").
+ * It starts at a word boundary, so the tail of an ordinary word cannot become a model:
+ * "POWDER3" used to yield "WDER3", and a shop's catalogue digit turned a scent into a model.
+ */
+const MODEL_RE = /\b[a-z]{0,4}\d{1,}[a-z0-9]*(?:[\/-][a-z0-9]+)*/gi
 /** A year in a title is not a model. */
 const YEAR = /^(19|20)\d{2}$/
 /** A number with a spec abbreviation after it is a measurement, not a model code: "8000DPI", "50HZ". */
@@ -458,7 +462,13 @@ const SPELLING: [RegExp, string][] = [
 export function normaliseWord(word: string): string {
   let w = word.toLowerCase()
   for (const [re, to] of SPELLING) w = w.replace(re, to)
-  return w.replace(/[^a-z0-9\u0600-\u06ff]/g, '')
+  w = w.replace(/[^a-z0-9\u0600-\u06ff]/g, '')
+  // A shop's catalogue digit on an ordinary word is not part of the word: "POWDER3" is
+  // "powder" and "BUKHOUR2" is "bukhoor". Strip it only when what is left is a word the key
+  // already knows, so a real code ("U8000H", "A56") keeps its digits.
+  const stripped = w.replace(/\d+$/, '')
+  if (stripped && stripped !== w && (NOISE.has(stripped) || VARIANT.has(stripped))) return stripped
+  return w
 }
 
 const norm = (s: string) =>
@@ -511,12 +521,17 @@ export function productIdentity(title: string): Identity {
   for (const m of rest.matchAll(MODEL_RE)) {
     const tok = m[0].toUpperCase()
     if (tok.length < 3 || YEAR.test(tok)) continue
-    // "BUKHOUR2" is a scent with the shop's catalogue digit on it, not a model code.
+    // The rule, written once: a shop's catalogue code is not a model code. Shops hang a
+    // digit or a short suffix on an ordinary word ("BUKHOUR2", "LAVENDER3") and the model
+    // reader happily calls it a model, which splits one product in two. So a token whose
+    // letters are a word the key already knows is that word: a variant if it is a variant,
+    // nothing at all if it is noise.
     const alpha = normaliseWord(m[0].replace(/\d+/g, ''))
     if (alpha && VARIANT.has(alpha)) {
       variantCodes.add(alpha)
       continue
     }
+    if (alpha && NOISE.has(alpha)) continue
     if (!/[A-Z]/.test(tok) || !/\d/.test(tok)) continue
     if (SPEC_TAIL.test(tok) && SPECS.has(tok.replace(/^\d+/, ''))) continue
     models.add(tok)

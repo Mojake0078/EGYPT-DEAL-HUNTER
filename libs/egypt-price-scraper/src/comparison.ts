@@ -14,8 +14,9 @@
  * 2. Nothing that cannot be bought. A product the page says is sold out is not the
  *    cheapest place to buy it; sending someone to a shop for an item that is not there
  *    is worse than telling them the higher price.
- * 3. Nothing the outlier check rejected: another seller's asking price on a marketplace,
- *    a different pack size, a bundle with a gift.
+ * 3. Nothing rejected on provenance: another seller's asking price on a marketplace, whatever
+ *    its size; a different pack; a bundle with a gift. The reason is recorded with the row, and a
+ *    price the shop itself asks is never rejected for being high - it compares, with a note.
  * 4. Two shops at least, and the same product exactly: same model code, same size. The
  *    Samsung 43U8000H and the 55U8000H are two televisions, not one product at two prices.
  *
@@ -36,7 +37,12 @@ export interface LedgerRow {
   unreachable?: string | null
   stock?: string | null
   recordedAt?: string | null
-  outlier?: { kind: string } | null
+  outlier?: { kind: string; why?: string; shopper?: string } | null
+  /**
+   * The shop's own price, far above the other offers for the same product. Real money and a
+   * real row: it is compared, and the note says it is extraordinary so nobody reads it as the rate.
+   */
+  extraordinary?: string | null
 }
 
 export interface Side {
@@ -91,7 +97,19 @@ export interface Comparison {
 }
 
 export interface Excluded {
-  reason: 'not verified' | 'not for sale' | 'outlier' | 'seller unknown' | 'only one shop'
+  /**
+   * Why the row is not in a comparison. The provenance kinds name the reason that actually
+   * decided it: who is selling, or what is in the pack. "outlier" alone would say the number
+   * was surprising, which is not a reason.
+   */
+  reason:
+    | 'not verified'
+    | 'not for sale'
+    | 'third-party-seller'
+    | 'different pack'
+    | 'bundle with a gift'
+    | 'seller unknown'
+    | 'only one shop'
   product: string
   shop: string
   price: number
@@ -155,7 +173,19 @@ function whyNot(row: LedgerRow): Excluded | null {
   if (!row.seller && MARKETPLACE.has(row.shop)) {
     return { ...base, reason: 'seller unknown', detail: 'the shop hosts other sellers and this listing\'s seller was not read' }
   }
-  if (row.outlier) return { ...base, reason: 'outlier', detail: row.outlier.kind }
+  // A marketplace seller's asking price is not the shop's price, whatever its size: a 5x listing
+  // and a 1.1x listing are the same fact about who is selling, and the shopper would be buying
+  // from a stranger. The seller is named in the reason so the record says who it was.
+  if (MARKETPLACE.has(row.shop) && row.seller && !sellerIsShop(row.seller, row.shop))
+    return { ...base, reason: 'third-party-seller', detail: `sold by ${row.seller}, not by the shop` }
+  // The other kinds make the PRODUCT a different thing: a different pack, a bundle with a gift,
+  // something nobody can buy. Each keeps its own name in the record.
+  const kind = row.outlier?.kind
+  if (kind === 'third-party-seller')
+    return { ...base, reason: 'third-party-seller', detail: row.outlier?.why ?? 'a marketplace seller, not the shop' }
+  if (kind === 'different-pack') return { ...base, reason: 'different pack', detail: row.outlier?.why ?? kind }
+  if (kind === 'bundle-with-gift') return { ...base, reason: 'bundle with a gift', detail: row.outlier?.why ?? kind }
+  if (kind) return { ...base, reason: 'not for sale', detail: row.outlier?.why ?? kind }
   return null
 }
 
@@ -236,6 +266,11 @@ export function buildComparisons(rows: LedgerRow[]): { comparisons: Comparison[]
     // A dearer price more than double the cheapest is either a real spread or two
     // different things; either way it is not quoted as a saving until someone looks.
     if (differencePct >= 100) notes.push('the dearer price is more than double the cheapest')
+    // A price the shop itself is asking, far above the others, is real and stays; the note is
+    // what stops it being read as the going rate.
+    for (const r of [cheapest, priciest]) {
+      if (r.extraordinary) notes.push(`${r.shop}: ${r.extraordinary}`)
+    }
     comparisons.push({
       product: cheapest.product,
       model: id.models.join(' ') || null,

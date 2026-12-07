@@ -66,12 +66,58 @@ test('comparison: one shop is not a comparison, and says so', () => {
   assert.equal(excluded[0].reason, 'only one shop')
 })
 
-test('comparison: a marketplace asking price is not the shop price', () => {
-  const { excluded } = buildComparisons([
-    row({ shop: 'noon', seller: 'noon', price: 2417.94, outlier: { kind: 'third-party-seller' } }),
-    row({ shop: 'metro', price: 199.95, product: 'Persil washing powder' }),
+test('comparison: a marketplace seller goes for who is selling, and the reason names him', () => {
+  // Persil at Noon, 2,417.94, sold by Dataflow Creative. The row leaves the comparison because
+  // of WHO is selling it, not because 2,417.94 is a big number, and the reason says so with the
+  // seller's name in it. A size filter would have got this right tonight and a clearance wrong.
+  const product = 'Persil Deep Clean Automatic Powder Detergent - 8 kg'
+  const { comparisons, excluded } = buildComparisons([
+    row({
+      shop: 'noon',
+      product,
+      seller: 'Dataflow Creative',
+      price: 2417.94,
+      outlier: { kind: 'third-party-seller', why: 'sold by Dataflow Creative, not by the shop, at 5.4x the usual price' },
+    }),
+    row({ shop: 'metro', product, price: 444.99 }),
   ])
-  assert.equal(excluded.some((e) => e.reason === 'outlier' && e.detail === 'third-party-seller'), true)
+  const gone = excluded.find((e) => e.reason === 'third-party-seller')
+  assert.equal(gone?.shop, 'noon')
+  assert.match(String(gone?.detail), /Dataflow Creative/)
+  assert.equal(comparisons.length, 0)
+})
+
+test('comparison: a marketplace seller at a small premium still goes', () => {
+  // 1.1x, not 5x. The price is not the shop's and the shopper would still be buying from a
+  // stranger, so the row goes for the same reason at any size.
+  const product = 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV'
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'noon', product, seller: 'Super M', price: 17684 }),
+    row({ shop: 'hyperone', product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H', price: 15699 }),
+  ])
+  assert.equal(comparisons.length, 0)
+  const gone = excluded.find((e) => e.reason === 'third-party-seller')
+  assert.match(String(gone?.detail), /Super M/)
+})
+
+test("comparison: the shop's own extraordinary price stays, with a note", () => {
+  // Same product, same 8 kg pack, and the shop itself is asking 2,417.94. Real money, so it is
+  // compared and the note says it is extraordinary. Hiding it would hide a price.
+  const product = 'Persil Washing Powder for Automatic Washing Machines - 8 kg'
+  const { comparisons, excluded } = buildComparisons([
+    row({
+      shop: 'noon',
+      product,
+      seller: 'noon',
+      price: 2417.94,
+      extraordinary: "about 4.6x the usual price for this product, and it is the shop's own price, so it is real",
+    }),
+    row({ shop: 'metro', product, price: 523.45 }),
+  ])
+  assert.equal(excluded.length, 0)
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].priciest.price, 2417.94)
+  assert.match(String(comparisons[0].note), /about 4\.6x the usual price/)
 })
 
 test('comparison: one shop listing the product twice takes one place, at its lower price', () => {
@@ -109,17 +155,17 @@ test('comparison: a dearer price more than double the cheapest is not quoted as 
   assert.match(String(comparisons[0].note), /more than double/)
 })
 
-test('comparison: a marketplace seller is named beside the price, not hidden', () => {
-  // The 12.6% "saving" on this television was HyperOne against a seller called Super M,
-  // not against Noon. The row is kept and the seller travels with the number.
+test('comparison: the seller travels with the number wherever a row is shown', () => {
+  // noon Grocery is noon's own grocery arm, so its price is the shop's price and it compares.
+  // The seller is still carried beside the number: a reader should never have to guess who it is.
   const { comparisons } = buildComparisons([
-    row({ shop: 'noon', price: 17684, seller: 'Super M', product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
-    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+    row({ shop: 'noon', price: 211.1, seller: 'noon Grocery', product: 'Crystal Sunflower Oil - 1.6L' }),
+    row({ shop: 'spinneys', price: 196.95, product: 'Crystal Sunflower Oil - 1.6L' }),
   ])
   assert.equal(comparisons.length, 1)
-  assert.equal(comparisons[0].cheapest.seller, null)
+  assert.equal(comparisons[0].cheapest.shop, 'spinneys')
   assert.equal(comparisons[0].priciest.shop, 'noon')
-  assert.equal(comparisons[0].priciest.seller, 'Super M')
+  assert.equal(comparisons[0].priciest.seller, 'noon Grocery')
 })
 
 test('comparison: the shop selling its own stock on its own marketplace is the shop', () => {
@@ -147,16 +193,18 @@ test('comparison: a first-party shop needs no seller line', () => {
   assert.equal(comparisons.length, 1)
 })
 
-test('comparison: a marketplace seller against a shop is labelled as such', () => {
-  const { comparisons } = buildComparisons([
+test('comparison: a marketplace seller never stands in for a shop', () => {
+  // The television row is a stranger's asking price on Noon, so it leaves; the softener is two
+  // shops and stays. One run, both sides of the line.
+  const { comparisons, excluded } = buildComparisons([
     row({ shop: 'noon', price: 17684, seller: 'Super M', product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
     row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
     row({ shop: 'spinneys', price: 99.95, product: 'Downy Fabric Softener Valley Dew, 1 L' }),
     row({ shop: 'metro', price: 112.95, product: 'Downy Fabric Softener Valley Dew -1l' }),
   ])
-  const tv = comparisons.find((c) => /samsung/i.test(c.product))
+  assert.equal(comparisons.find((c) => /samsung/i.test(c.product)), undefined)
+  assert.equal(excluded.some((e) => e.reason === 'third-party-seller' && /Super M/.test(e.detail)), true)
   const softener = comparisons.find((c) => /downy/i.test(c.product))
-  assert.equal(tv?.kind, 'shop vs marketplace seller')
   assert.equal(softener?.kind, 'shop vs shop')
 })
 
@@ -218,8 +266,10 @@ test('comparison: noon Grocery on noon is the shop, not a marketplace seller', (
   assert.equal(comparisons[0].kind, 'shop vs shop')
 })
 
-test('comparison: a real third-party seller keeps the marketplace mark', () => {
-  const { comparisons } = buildComparisons([
+test('comparison: a third-party row leaves even when the flag was never set on it', () => {
+  // The rule is read off the seller line, so a ledger row that reached here without an outlier
+  // verdict still cannot pass as the shop's price.
+  const { comparisons, excluded } = buildComparisons([
     row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
     row({
       shop: 'noon',
@@ -228,6 +278,42 @@ test('comparison: a real third-party seller keeps the marketplace mark', () => {
       seller: 'Super M',
     }),
   ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.filter((e) => e.reason === 'third-party-seller').length, 1)
+})
+
+test('comparison: a marketplace listing next to two shops leaves the two shops comparing', () => {
+  // Persil 8 kg: Carrefour 444.99, Metro 489.95, and Noon at 2,417.94 sold by Dataflow Creative.
+  // The stranger's row goes with his name recorded; the two shops still compare each other.
+  const product = 'Persil Deep Clean Automatic Powder Detergent - 8 kg'
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'carrefour', price: 444.99, product }),
+    row({ shop: 'metro', price: 489.95, product }),
+    row({
+      shop: 'noon',
+      price: 2417.94,
+      product,
+      seller: 'Dataflow Creative',
+      outlier: { kind: 'third-party-seller', why: 'sold by Dataflow Creative, not by the shop, at 5.4x the usual price', shopper: '' },
+    }),
+  ])
   assert.equal(comparisons.length, 1)
-  assert.equal(comparisons[0].kind, 'shop vs marketplace seller')
+  assert.equal(comparisons[0].cheapest.shop, 'carrefour')
+  assert.equal(comparisons[0].priciest.shop, 'metro')
+  assert.equal(comparisons[0].shopCount, 2)
+  assert.equal(excluded.some((e) => e.reason === 'third-party-seller' && /Dataflow Creative/.test(e.detail)), true)
+})
+
+test('comparison: a different pack is still taken out of the table', () => {
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'carrefour', price: 444.99, product: 'Persil Deep Clean Automatic Powder Detergent - 8 kg' }),
+    row({
+      shop: 'metro',
+      price: 199.95,
+      product: 'Persil Deep Clean Automatic Powder Detergent - 8 kg',
+      outlier: { kind: 'different-pack', why: 'one price for 6 units, not for the single item', shopper: '' },
+    }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'different pack'), true)
 })

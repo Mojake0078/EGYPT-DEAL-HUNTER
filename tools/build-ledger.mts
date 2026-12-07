@@ -199,7 +199,11 @@ for (const c of clustersForMedian) {
 }
 out.forEach((r, i) => {
   const v = verdicts.get(i)!
+  // Two different things come out of the verdict. A kind is a reason the row cannot be compared
+  // and it leaves the comparison. `dear` on its own is only a flag: the shop's own price, far
+  // above the others, stays with a note, because the number is real and hiding it hides a price.
   ;(r as Record<string, unknown>).outlier = v.kind ? { kind: v.kind, why: v.why, shopper: v.shopper } : null
+  ;(r as Record<string, unknown>).extraordinary = !v.kind && v.dear ? v.why : null
 })
 
 const order = {

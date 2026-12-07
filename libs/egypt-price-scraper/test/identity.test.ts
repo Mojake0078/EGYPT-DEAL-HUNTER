@@ -180,3 +180,13 @@ test('identity: bukhoor is not lavender', () => {
   const b = productIdentity('Ariel Automatic Powder Detergent - Lavender Scent - 4.5 Kg')
   assert.equal(sameProduct(a, b), false)
 })
+
+test('identity: a catalogue digit on a noise word is not a model either', () => {
+  // The rule, once: letters that the key already knows plus a digit are that word, not a
+  // model code. "Powder3" and "POWDER" are the same word to the key.
+  const a = productIdentity('Persil Low Suds Powder - 5Kg')
+  const b = productIdentity('Persil Low Suds Powder3 - 5Kg')
+  assert.equal(a.models.length, 0)
+  assert.equal(b.models.length, 0)
+  assert.equal(sameProduct(a, b), true)
+})

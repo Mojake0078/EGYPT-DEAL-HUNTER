@@ -80,6 +80,11 @@ const lines = [
   ),
 ]
 const flagged = comparisons.filter((c) => c.note)
+/**
+ * Rows that left because of who is selling, not because of the number. Persil at Noon at 2,417.94
+ * is the case: the reason is the seller, and a reason nobody can read is a row silently deleted.
+ */
+const thirdParty = excluded.filter((e) => e.reason === 'third-party-seller')
 const sections = [
   '# مقارنة الأسعار',
   '',
@@ -94,8 +99,15 @@ const sections = [
         '\u2020 السعر ده من API المحل نفسه، مش من صفحة المنتج. المحل هو اللي بيقوله ونفس العلبة، بس الطريقة أضعف من قراءة الصفحة، ومسجّلة كده في الليدجر.',
       ]
     : []),
-  ...(comparisons.some((c) => c.kind !== 'shop vs shop')
-    ? ['', '✱ الصف ده سعر محل ضد سعر بائع على متجر، مش محل ضد محل. الاتنين مش نفس النوع من المقارنة.']
+  ...(thirdParty.length
+    ? [
+        '',
+        '**صفوف خرجت من المقارنة لأن اللي بيبيعها مش المحل نفسه:**',
+        ...thirdParty.map(
+          (e) =>
+            `- ${name(e.shop)} ${money(e.price)} — ${e.product.slice(0, 60)} — ${e.detail}. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.`,
+        ),
+      ]
     : []),
   ...(flagged.length
     ? [
