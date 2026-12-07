@@ -86,3 +86,22 @@ tonight's lessons:
 2. Record condition and shipping per offer, then dedupe offers by seller,
    condition and shipping.
 3. Compare at checkout price where the shop states delivery.
+
+## Tested: Python `pint` and `price-parser` against our own parser (7 Dec, 02:37)
+
+Both installed and run over the 40 goods titles in the ledger, to see whether an
+off-the-shelf library replaces `unitprice.ts`.
+
+- **`pint` (unit algebra) parsed 28 of 40 sizes as the shops write them**, and 40 of 40
+  once the unit was lowercased and `8K` mapped to `8kg`. The failures were casing:
+  `4.5 KG`, `8Kg`, `75Ml` are invalid pint units. That is the same normalisation step our
+  module already does, so pint adds nothing to parsing. It does bring rigorous conversion
+  (g/kg, ml/l, cl/l) and could serve as a test oracle in a Python check script, but it
+  cannot read `6 x 1L` or `Pack of 6`, and it cannot group a family.
+- **`price-parser` reads prices, not sizes.** It does handle Arabic-Indic digits
+  (`١٢٣` → 123.0) and EGP prefixes, which our TypeScript reader did not: a real gap,
+  now fixed in `confirm.ts` and `unitprice.ts` with tests.
+
+Conclusion: no library replaces the module. The value in it is the shop-title
+tokenisation and the family grouping; the parts a library does better (unit conversion,
+digit scripts) are small and now covered.

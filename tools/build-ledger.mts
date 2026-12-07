@@ -9,6 +9,16 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { productIdentity, sameProduct, type Identity } from '../libs/egypt-price-scraper/src/identity.js'
 import { classifyOffer } from '../libs/egypt-price-scraper/src/outlier.js'
+import { partitionRows } from '../libs/egypt-price-scraper/src/ledger-rows.js'
+import {
+  displayUnitPrice,
+  familyOf,
+  isUnitComparable,
+  normaliseSize,
+  rankByUnit,
+  sizeFromTitle,
+  unitPrice,
+} from '../libs/egypt-price-scraper/src/unitprice.js'
 
 const SRC = process.argv[2] ?? '/downloads/sweep/ledger.jsonl'
 const OUT = process.argv[3] ?? 'data/ledger.jsonl'
@@ -21,11 +31,18 @@ const packOf = (title: string) => {
   return m ? Number(m[1]) : 1
 }
 
-const rows = readFileSync(SRC, 'utf8')
+const read = readFileSync(SRC, 'utf8')
   .trim()
   .split('\n')
   .map((l) => JSON.parse(l))
-  .filter((r) => r.productTitle && r.url && r.shop)
+
+// A row without a page is refused with a reason and written down. Filtering it out
+// silently makes a price with no source look like a price that was never offered.
+const { accepted: rows, rejected } = partitionRows(read)
+writeFileSync(
+  'data/rejected.jsonl',
+  rejected.map((r) => JSON.stringify(r)).join('\n') + (rejected.length ? '\n' : ''),
+)
 
 const out = rows.map((r) => {
   const id = productIdentity(r.productTitle)
@@ -46,6 +63,26 @@ const out = rows.map((r) => {
     recordedAt: r.at ?? new Date().toISOString(),
     model: id.models.join(' ') || null,
     size: id.sizes.join(' ') || null,
+    // The shop's own words for the size always sit beside the normalised one: a
+    // misread size is only ever found by comparing the two.
+    sizeRaw: sizeFromTitle(r.productTitle),
+    ...(() => {
+      // Only goods are priced per unit: "4K" in a television title is not four kilos.
+      const comparable = isUnitComparable(r.cat)
+      const u = comparable ? unitPrice(r.price, normaliseSize(sizeFromTitle(r.productTitle))) : null
+      // unsized means "sold by weight or volume and the shop did not publish a size".
+      // A television has no pack size, so it is unitComparable: false, not unsized.
+      // What a person reads: per kilo for a big pack, per 100 g or 100 ml under one.
+      const shown = comparable
+        ? displayUnitPrice(r.price, normaliseSize(sizeFromTitle(r.productTitle)))
+        : null
+      return {
+        unitComparable: comparable,
+        unitPrice: u ? { value: u.value, unit: u.unit, label: u.label } : null,
+        unitPriceDisplay: shown?.label ?? null,
+        unsized: u == null && comparable,
+      }
+    })(),
     packCount: packOf(r.productTitle),
     condition: /refurbish|renewed|open[ -]box|pre-?owned/i.test(r.productTitle) ? 'refurbished' : 'new',
     stock: r.stock ?? null,
@@ -161,11 +198,100 @@ const comparisons = clusters.filter((c) => c.shops.size >= 2)
 console.log(
   JSON.stringify({
     rows: out.length,
+    rejected: rejected.map((r) => `${r.reason}: ${r.shop} ${r.price ?? ''} ${r.query ?? ''}`.trim()),
     byStatus,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,
   }),
 )
+const sizedByShop = out.reduce<Record<string, number>>(
+  (m, r) => (!r.unsized ? { ...m, [r.shop]: (m[r.shop] ?? 0) + 1 } : m),
+  {},
+)
+const unsizedByShop = out.reduce<Record<string, number>>(
+  (m, r) => (r.unsized ? { ...m, [r.shop]: (m[r.shop] ?? 0) + 1 } : m),
+  {},
+)
+console.log(
+  'sized/unsized by shop:',
+  JSON.stringify(
+    Object.fromEntries(
+      [...new Set([...Object.keys(sizedByShop), ...Object.keys(unsizedByShop)])]
+        .sort()
+        .map((k) => [k, `${sizedByShop[k] ?? 0}/${unsizedByShop[k] ?? 0}`]),
+    ),
+  ),
+)
+console.log('rows with a unit price:', out.filter((r) => r.unitPrice).length, 'of', out.length)
+// The unit-price view: families of one product in several pack sizes, ranked per
+// kilo or per litre, with the pack price shown beside it and the unsized rows kept
+// apart. Ranked and unsized rows are never printed in one ordering.
+const families = new Map<string, typeof out>()
+for (const r of out) {
+  if (!r.unitComparable) continue
+  const f = familyOf(r.product)
+  if (!f) continue
+  families.set(f, [...(families.get(f) ?? []), r])
+}
+const unitFamilies = [...families.entries()]
+  .filter(
+    ([, rows]) => new Set(rows.map((r) => r.unitPrice?.unit)).size === 1 && rows.some((r) => r.unitPrice),
+  )
+  .map(([family, rows]) => {
+    // The outlier module runs first. A marketplace seller at three times the price,
+    // or a pack nobody can buy, is removed from the ranking and shown with its
+    // reason: a "cheapest per kilo" list is believed faster than a raw price, so a
+    // wrong entry in it does more damage.
+    const clean = rows.filter((r) => !r.outlier)
+    const excluded = rows.filter((r) => r.outlier)
+    const { ranked, unsized } = rankByUnit(clean)
+    const brief = (r: (typeof rows)[number]) => ({
+      shop: r.shop,
+      price: r.price,
+      sizeRaw: r.sizeRaw,
+      unitPrice: r.unitPrice!.value,
+      outlier: r.outlier?.kind ?? null,
+      url: r.url,
+    })
+    // The pack a shopper reaches for first is the cheapest pack, not the cheapest
+    // wash. Naming both, and the gap between them, is the whole point of the module.
+    const cheapestPack = [...ranked, ...unsized].sort((a, b) => a.price - b.price)[0]
+    const cheapestUnit = ranked[0]
+    const packTrapPct =
+      cheapestPack && cheapestUnit && cheapestPack.unitPrice && cheapestPack !== cheapestUnit
+        ? Math.round((cheapestPack.unitPrice.value / cheapestUnit.unitPrice!.value - 1) * 1000) / 10
+        : null
+    return {
+      family,
+      unit: rows.find((r) => r.unitPrice)?.unitPrice?.unit,
+      packSizes: new Set(rows.map((r) => r.sizeRaw?.toLowerCase())).size,
+      cheapestPack: cheapestPack?.unitPrice ? brief(cheapestPack) : null,
+      cheapestUnit: cheapestUnit ? brief(cheapestUnit) : null,
+      packTrapPct,
+      unitRanked: ranked.map(brief),
+      unsized: unsized.map((r) => ({ shop: r.shop, price: r.price, url: r.url })),
+      excluded: excluded.map((r) => ({
+        shop: r.shop,
+        price: r.price,
+        sizeRaw: r.sizeRaw,
+        kind: r.outlier.kind,
+        why: r.outlier.why,
+        url: r.url,
+      })),
+    }
+  })
+  .filter((f) => f.packSizes > 1)
+  .sort((a, b) => a.family.localeCompare(b.family))
+writeFileSync('data/unit-price-families.json', JSON.stringify(unitFamilies, null, 2) + '\n')
+for (const f of unitFamilies) {
+  const trap =
+    f.packTrapPct != null && f.cheapestPack && f.cheapestUnit
+      ? ` - cheapest pack ${f.cheapestPack.price} (${f.cheapestPack.sizeRaw}, ${f.cheapestPack.shop}) costs ${f.packTrapPct}% more per ${f.unit} than ${f.cheapestUnit.sizeRaw} at ${f.cheapestUnit.shop} (${f.cheapestUnit.unitPrice}/${f.unit})`
+      : ' - cheapest pack is also the cheapest per unit'
+  console.log(
+    `  unit: ${f.family} - ${f.unitRanked.length} sized, ${f.unsized.length} unsized, ${f.excluded.length} excluded by the outlier check${trap}`,
+  )
+}
 for (const c of comparisons.sort((a, b) => b.shops.size - a.shops.size)) {
   console.log(`  ${c.shops.size} shops  ${c.key}  ${Math.min(...c.prices)} - ${Math.max(...c.prices)}`)
 }
