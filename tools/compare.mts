@@ -71,6 +71,18 @@ const laterRead = (c: { cheapest: { readAt: string | null }; priciest: { readAt:
     .sort()
     .pop() ?? null
 
+/**
+ * What a shop's own catalogue does not carry, found by looking for it. A table that leaves a
+ * shop out without saying why reads as if that shop were dearer or thinner than it is, and a
+ * shop read and found empty is a different fact from a shop not read.
+ */
+const SHOP_GAPS: { shop: string; gap: string }[] = [
+  {
+    shop: 'metro',
+    gap: 'بحثنا في كتالوجه أونلاين عن زيوت كريستال وفيري 2 لتر وكولجيت وجيهينة لاكتوز فري، ومفيش ولا واحد منهم عنده. اللي عنده اتقرأ، والباقي مش موجود أصلاً مش إنه غالي',
+  },
+]
+
 const lines = [
   '| المنتج | الأرخص | الأغلى | الفرق | اتقرأ |',
   '|---|---|---|---|---|',
@@ -114,6 +126,13 @@ const sections = [
         '',
         '**مش محسوبة كتوفير قبل ما تتراجع:**',
         ...flagged.map((c) => `- ${c.product.slice(0, 60)} — ${c.note}`),
+      ]
+    : []),
+  ...(SHOP_GAPS.length
+    ? [
+        '',
+        '**محلات اتقرأت وكتالوجها مش فيه الحاجة:**',
+        ...SHOP_GAPS.map((g) => `- ${name(g.shop)} — ${g.gap}.`),
       ]
     : []),
   ...(blind.length

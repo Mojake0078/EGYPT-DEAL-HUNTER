@@ -262,7 +262,7 @@
   {
     "family": "corn crystal",
     "unit": "l",
-    "packSizes": 2,
+    "packSizes": 6,
     "cheapestPack": {
       "shop": "kheirzaman",
       "price": 184.99,
@@ -273,14 +273,30 @@
     },
     "cheapestUnit": {
       "shop": "kheirzaman",
-      "price": 184.99,
-      "sizeRaw": "1.6l",
-      "unitPrice": 115.62,
+      "price": 238.99,
+      "sizeRaw": "2.2 Liter",
+      "unitPrice": 108.63,
       "outlier": null,
-      "url": "https://www.kheirzaman.com/en/product/3477/Crystal%20Corn%20Oil%20-%201.6l"
+      "url": "https://www.kheirzaman.com/en/product/3478/Crystal Corn Oil - 2.2 Liter"
     },
-    "packTrapPct": null,
+    "packTrapPct": 6.4,
     "unitRanked": [
+      {
+        "shop": "kheirzaman",
+        "price": 238.99,
+        "sizeRaw": "2.2 Liter",
+        "unitPrice": 108.63,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3478/Crystal Corn Oil - 2.2 Liter"
+      },
+      {
+        "shop": "kheirzaman",
+        "price": 390.99,
+        "sizeRaw": "3.5 Liter",
+        "unitPrice": 111.71,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3494/Crystal Corn Oil - 3.5 Liter"
+      },
       {
         "shop": "kheirzaman",
         "price": 184.99,
@@ -288,6 +304,22 @@
         "unitPrice": 115.62,
         "outlier": null,
         "url": "https://www.kheirzaman.com/en/product/3477/Crystal%20Corn%20Oil%20-%201.6l"
+      },
+      {
+        "shop": "carrefour",
+        "price": 314.99,
+        "sizeRaw": "2.2 Liters",
+        "unitPrice": 143.18,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/corn-oil/crystal-corn-oil-2-2-l/p/543987"
+      },
+      {
+        "shop": "carrefour",
+        "price": 518.5,
+        "sizeRaw": "3.5 L",
+        "unitPrice": 148.14,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/corn-oil/crystal-corn-oil-3-5l/p/419260"
       },
       {
         "shop": "seoudi",
@@ -312,7 +344,7 @@
   {
     "family": "crystal",
     "unit": "l",
-    "packSizes": 7,
+    "packSizes": 10,
     "cheapestPack": {
       "shop": "hyperone",
       "price": 123.5,
@@ -323,14 +355,30 @@
     },
     "cheapestUnit": {
       "shop": "kheirzaman",
-      "price": 155.75,
-      "sizeRaw": "1.6l",
-      "unitPrice": 97.34,
+      "price": 199.75,
+      "sizeRaw": "2.2 Liter",
+      "unitPrice": 90.8,
       "outlier": null,
-      "url": "https://www.kheirzaman.com/en/product/3475/Crystal%20Sunflower%20Oil%20-%201.6l"
+      "url": "https://www.kheirzaman.com/en/product/3476/Crystal Sunflower Oil - 2.2 Liter"
     },
-    "packTrapPct": 26.9,
+    "packTrapPct": 36,
     "unitRanked": [
+      {
+        "shop": "kheirzaman",
+        "price": 199.75,
+        "sizeRaw": "2.2 Liter",
+        "unitPrice": 90.8,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3476/Crystal Sunflower Oil - 2.2 Liter"
+      },
+      {
+        "shop": "kheirzaman",
+        "price": 457.75,
+        "sizeRaw": "5 Liter",
+        "unitPrice": 91.55,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3447/Crystal Sunflower Oil - 5 Liter"
+      },
       {
         "shop": "kheirzaman",
         "price": 155.75,
@@ -338,6 +386,22 @@
         "unitPrice": 97.34,
         "outlier": null,
         "url": "https://www.kheirzaman.com/en/product/3475/Crystal%20Sunflower%20Oil%20-%201.6l"
+      },
+      {
+        "shop": "carrefour",
+        "price": 252.99,
+        "sizeRaw": "2.2 Liters",
+        "unitPrice": 115,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/sunflower-oil/crystal-sunflower-oil-2-2-l/p/543989"
+      },
+      {
+        "shop": "carrefour",
+        "price": 596.99,
+        "sizeRaw": "5 Liter",
+        "unitPrice": 119.4,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/sunflower-oil/crystal-sunflower-oil-5l/p/447683"
       },
       {
         "shop": "seoudi",

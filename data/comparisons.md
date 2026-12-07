@@ -1,6 +1,6 @@
 # مقارنة الأسعار
 
-15 منتج عند أكتر من محل، من 105 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
+19 منتج عند أكتر من محل، من 113 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
 
 كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.
 
@@ -9,8 +9,12 @@
 | Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H | Raya 22,129.00 | HyperOne 22,699.00 | 570.00 (2.6%) | 07/12 04:50 |
 | Jbl Go 4 Portable Bluetooth Speaker , Squad | B.TECH 1,849.00 | Kimostore 2,090.00 | 241.00 (13%) | 07/12 04:32 |
 | Anker A1384H11 Power Bank USB + 2x Type-C 30W Fast Charging 20000mAh - Black | Kimostore 2,400.00 | Dream2000 2,549.00 | 149.00 (6.2%) | 07/12 00:24 |
+| Crystal Sunflower Oil - 5 Liter | Kheir Zaman 457.75† | Carrefour 596.99 | 139.24 (30.4%) | 07/12 05:42 |
+| Crystal Corn Oil - 3.5 Liter | Kheir Zaman 390.99† | Carrefour 518.50 | 127.51 (32.6%) | 07/12 05:42 |
+| Crystal Corn Oil - 2.2 Liter | Kheir Zaman 238.99† | Carrefour 314.99 | 76.00 (31.8%) | 07/12 05:42 |
 | Crystal Corn Oil - 1.6l | Kheir Zaman 184.99 | Carrefour 243.99 | 59.00 (31.9%) | 07/12 05:39 |
 | Crystal Sunflower Oil - 1.6l | Kheir Zaman 155.75 | Noon 211.10 (بائع: noon Grocery) | 55.35 (35.5%) | 07/12 05:26 |
+| Crystal Sunflower Oil - 2.2 Liter | Kheir Zaman 199.75† | Carrefour 252.99 | 53.24 (26.7%) | 07/12 05:42 |
 | Ariel Automatic Powder Lavender 4.5Kg | Metro 339.95 | Carrefour 389.99 | 50.04 (14.7%) | 07/12 05:34 |
 | ARIEL - WASHING POWDER AUTOMATIC BUKHOUR2 - 4.5KG | Spinneys 359.95 | Carrefour 389.99 | 30.04 (8.3%) | 07/12 05:34 |
 | Fairy Liquid Dishwashing - 2 Liter - Lemon Scent | Carrefour 304.99 | Seoudi 319.95† | 14.96 (4.9%) | 07/12 05:18 |
@@ -35,6 +39,9 @@
 
 **مش محسوبة كتوفير قبل ما تتراجع:**
 - Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Rec — the model codes differ only in their suffix (U8000H / UA55U8000H / UA55U8000HGXXP)
+
+**محلات اتقرأت وكتالوجها مش فيه الحاجة:**
+- Metro — بحثنا في كتالوجه أونلاين عن زيوت كريستال وفيري 2 لتر وكولجيت وجيهينة لاكتوز فري، ومفيش ولا واحد منهم عنده. اللي عنده اتقرأ، والباقي مش موجود أصلاً مش إنه غالي.
 
 **مش في الجدول:**
 - Amazon.eg — 16 صف، amazon.eg is unavailable at platform level, so neither the page nor the seller can be read. السعر موجود في الليدجر، بس مش مقروء من الصفحة، فمش داخل المقارنة.
