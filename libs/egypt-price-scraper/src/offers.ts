@@ -175,6 +175,13 @@ export function markStaleReads<T extends TimedRead>(rows: T[]): { fresh: T[]; st
 /**
  * Did the page's own offer end before the page was read?
  *
+ * Read this as a record, not a verdict. Measured on Noon, 7 Dec 2026: 15 of 16 pages
+ * that showed an already-expired end date still showed the same date when read again
+ * two hours later, at the same price, and one had rolled to the next day. So an expired
+ * end date is usually the shop publishing stale offer data of its own, and only rarely
+ * our page being old. That is why this is counted and shown rather than used to reject:
+ * rejecting on it would have thrown away 15 sound rows to catch 1.
+ *
  * Noon states an offer end date in its schema.org offer. A page read at 02:32Z that
  * says the offer ended at 23:59Z the night before is showing an expired offer, which
  * means the page itself is older than the read: either the shop leaves expired offers
