@@ -21,6 +21,7 @@ import { ikea } from './ikea.js'
 import { homzmart } from './homzmart.js'
 import { metro } from './metro.js'
 import { spinneys } from './spinneys.js'
+import { seoudi } from './seoudi.js'
 import { carrefour, sigma, dubaiphone } from './pricenaOnly.js'
 
 /** Every shop, in table order. */
@@ -29,7 +30,7 @@ export const SHOPS: ShopDef[] = [
   compumarts, sigma, dream2000, dubaiphone,
   raya, raneen, hyperone, kimostore,
   elnekhely, elbadr, maximumhardware, egyptlaptop,
-  ikea, homzmart, metro, spinneys,
+  ikea, homzmart, metro, spinneys, seoudi,
 ]
 
 export const shopById = (id: string) => SHOPS.find(s => s.id === id)

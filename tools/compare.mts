@@ -44,8 +44,8 @@ const SHOP: Record<string, string> = {
 const name = (s: string) => SHOP[s] ?? s
 
 /** A price with the seller when the shop is not the seller. Never the shop's name alone. */
-const side = (s: { shop: string; price: number; seller: string | null }) =>
-  `${name(s.shop)} ${money(s.price)}${s.seller ? ` (بائع: ${s.seller})` : ''}`
+const side = (s: { shop: string; price: number; seller: string | null; fromApi: boolean }) =>
+  `${name(s.shop)} ${money(s.price)}${s.fromApi ? '\u2020' : ''}${s.seller ? ` (بائع: ${s.seller})` : ''}`
 
 /** The moment a price was true, as a person reads it. */
 const when = (iso: string | null) => {
@@ -69,7 +69,7 @@ const lines = [
   '|---|---|---|---|---|',
   ...comparisons.map(
     (c) =>
-      `| ${c.product} | ${side(c.cheapest)} | ${side(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${when(c.cheapest.readAt)} |`,
+      `| ${c.product}${c.kind === 'shop vs shop' ? '' : ' \u2731'} | ${side(c.cheapest)} | ${side(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${when(c.cheapest.readAt)} |`,
   ),
 ]
 const flagged = comparisons.filter((c) => c.note)
@@ -81,6 +81,15 @@ const sections = [
   'كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.',
   '',
   lines.join('\n'),
+  ...(comparisons.some((c) => c.cheapest.fromApi || c.priciest.fromApi)
+    ? [
+        '',
+        '\u2020 السعر ده من API المحل نفسه، مش من صفحة المنتج. المحل هو اللي بيقوله ونفس العلبة، بس الطريقة أضعف من قراءة الصفحة، ومسجّلة كده في الليدجر.',
+      ]
+    : []),
+  ...(comparisons.some((c) => c.kind !== 'shop vs shop')
+    ? ['', '✱ الصف ده سعر محل ضد سعر بائع على متجر، مش محل ضد محل. الاتنين مش نفس النوع من المقارنة.']
+    : []),
   ...(flagged.length
     ? [
         '',

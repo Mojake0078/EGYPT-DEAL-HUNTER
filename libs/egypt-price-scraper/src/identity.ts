@@ -206,6 +206,8 @@ const NOISE = new Set([
   'natural',
   'whiteness',
   'powder',
+  'concentrated',
+  'ultra',
   'automatic',
   'detergent',
   'laundry',
@@ -355,6 +357,32 @@ const VARIANT = new Set([
   'classic',
 ])
 
+/**
+ * The kind of thing a grocery title names, where two kinds under one brand are two
+ * products. "Crystal Sunflower Oil" and "Crystal Corn Oil" are the same brand, the same
+ * size and the same bottle, and they are not the same product; but the words that tell
+ * them apart ("oil", "sunflower", "corn") are noise words for every other kind of
+ * listing, so they were dropped and both products lost their identity entirely: on
+ * 7 Dec 2026 Crystal sunflower oil had rows from three shops and compared with nothing.
+ *
+ * The list is deliberately short and each entry is a kind a person would name. A kind
+ * that is missing leaves a product uncompared, which is safe; a kind that is wrong
+ * would put two different products in one row, which is not.
+ */
+const KINDS: [RegExp, string][] = [
+  [/sunflower oil/, 'sunflower oil'],
+  [/corn oil/, 'corn oil'],
+  [/olive oil/, 'olive oil'],
+  [/(?:vegetable|blend(?:ed)?|mixed) oil/, 'vegetable oil'],
+  [/\bghee\b/, 'ghee'],
+  [/dish\s?washing|dish cleaner/, 'dishwashing liquid'],
+  [/dishwasher (?:tablets|capsules|pods)/, 'dishwasher tablets'],
+  [/fabric softener|\bsoftener\b/, 'fabric softener'],
+  [/\brice\b/, 'rice'],
+  [/\bsugar\b/, 'sugar'],
+  [/\btea\b/, 'tea'],
+]
+
 /** A model code: letters and digits together ("UA43F6000FUXEG", "U8000H", "GC1742/46", "A56"). */
 const MODEL_RE = /[a-z]{0,4}\d{1,}[a-z0-9]*(?:[\/-][a-z0-9]+)*/gi
 /** A year in a title is not a model. */
@@ -392,6 +420,8 @@ export interface Identity {
   sizes: string[]
   /** Variant words (scent, formula, range) that name which version of the product this is. */
   variants: string[]
+  /** The kind of grocery item the title names ("sunflower oil"), or null when it names none. */
+  kind: string | null
   /** True only when the brand and something that identifies the product were both found. */
   confident: boolean
   /** A stable key for grouping: two listings share it only when they are the same product. */
@@ -407,7 +437,27 @@ const SPELLING: [RegExp, string][] = [
   [/\blavendar\b/g, 'lavender'],
   [/\blavander\b/g, 'lavender'],
   [/\blavande\b/g, 'lavender'],
+  [/\bsulpha?te\b/g, 'sulfate'],
+  [/\bcolou?r\b/g, 'color'],
+  [/\bflavou?r\b/g, 'flavor'],
+  [/\bfibre\b/g, 'fiber'],
+  [/\byogh?urt\b/g, 'yogurt'],
+  [/\bmayonna?ise\b/g, 'mayonnaise'],
+  [/\bpowdre\b/g, 'powder'],
+  [/\bdetergant\b/g, 'detergent'],
 ]
+
+/**
+ * A word as the key sees it. Shops spell the same word differently and every difference
+ * silently becomes a second product that can never be compared to the first: Carrefour's
+ * "Lavendar" against Spinneys' "Lavender" split one 8 kg pack in two on 7 Dec 2026. The
+ * raw name is kept beside the key for a person to read; it is not the key.
+ */
+export function normaliseWord(word: string): string {
+  let w = word.toLowerCase()
+  for (const [re, to] of SPELLING) w = w.replace(re, to)
+  return w.replace(/[^a-z0-9\u0600-\u06ff]/g, '')
+}
 
 const norm = (s: string) =>
   s
@@ -415,10 +465,14 @@ const norm = (s: string) =>
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u00d7]/g, 'x')
     .replace(/\s+/g, ' ')
-    .replace(SPELLING[0][0], SPELLING[0][1])
-    .replace(SPELLING[1][0], SPELLING[1][1])
-    .replace(SPELLING[2][0], SPELLING[2][1])
     .trim()
+    .split(' ')
+    .map((w) => {
+      let out = w
+      for (const [re, to] of SPELLING) out = out.replace(re, to)
+      return out
+    })
+    .join(' ')
 
 /** Sizes in a title, normalised so "8 KG", "8Kg" and "8kg" are one size. */
 export function sizesOf(title: string): string[] {
@@ -460,11 +514,21 @@ export function productIdentity(title: string): Identity {
   }
 
   const words = rest.split(' ').filter(Boolean)
+  // The kind is already in the key; its own words ("dishwashing", "liquid") are not a
+  // fingerprint, or a shop that adds "Concentrated" to the front becomes a second product.
+  const kindOf = KINDS.find(([re]) => re.test(t))?.[1] ?? null
+  const kindWords = new Set((kindOf ?? '').split(' ').map((w) => normaliseWord(w)).filter(Boolean))
   const variants = new Set<string>()
   const fingerprint = new Set<string>()
-  for (const w of words) {
-    if (NOISE.has(w)) continue
-    if (VARIANT.has(w)) variants.add(w)
+  for (const raw of words) {
+    const w = normaliseWord(raw)
+    if (!w || NOISE.has(w) || kindWords.has(w)) continue
+    // A variant word is already in the key as a variant. Counting it again in the
+    // fingerprint makes "with Lavender Scent" a different product from "Lavender".
+    if (VARIANT.has(w)) {
+      variants.add(w)
+      continue
+    }
     if (/^\d+$/.test(w)) continue
     // Brand words are not part of what makes this listing different from another of the same brand.
     if (brand && w.replace(/[^a-z]/g, '') === brand.replace(/[^a-z]/g, '')) continue
@@ -475,18 +539,22 @@ export function productIdentity(title: string): Identity {
   const modelList = [...models].sort()
   const variantList = [...variants].sort()
   const fpList = [...fingerprint].sort()
+  const kind = kindOf
   // A model code identifies the product even when the title never names the brand.
-  const confident = (brand != null || modelList.length > 0) && (modelList.length > 0 || fpList.length > 0)
+  const confident =
+    (brand != null || modelList.length > 0) &&
+    (modelList.length > 0 || variantList.length > 0 || kind != null || fpList.length > 0)
   const key = confident
     ? [
         brand,
         modelList.join('+') || '-',
         variantList.join('+') || '-',
         sizes.join('+') || '-',
+        kind ?? '-',
         fpList.join('+') || '-',
       ].join('|')
     : null
-  return { brand, models: modelList, sizes, variants: variantList, confident, key }
+  return { brand, models: modelList, sizes, variants: variantList, kind, confident, key }
 }
 
 /** Does one model code name the same model as the other? "UA43F6000FUXEG" and "43F6000F" do. */

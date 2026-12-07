@@ -51,6 +51,13 @@ export interface Side {
    * seller called Super M, not against Noon.
    */
   seller: string | null
+  /**
+   * True when the number came from the shop's own product API rather than its rendered
+   * page. It is still the shop's own price for that product and pack, so it compares; the
+   * marker says how it was read, because an API and a page can disagree (HyperOne's did
+   * on stock, and once on price).
+   */
+  fromApi: boolean
 }
 
 export interface Comparison {
@@ -65,8 +72,14 @@ export interface Comparison {
   difference: number
   /** The same, as a percentage of the cheapest price. */
   differencePct: number
+  /**
+   * What the two numbers actually are. A marketplace seller's price against a shop's own
+   * price is not a shop-against-shop comparison, and the two must never be printed as if
+   * they were: only one of them is what a "cheapest shop" column claims.
+   */
+  kind: 'shop vs shop' | 'shop vs marketplace seller'
   /** Every shop's price for this product, cheapest first, each with its seller. */
-  prices: { shop: string; price: number; seller: string | null }[]
+  prices: { shop: string; price: number; seller: string | null; fromApi: boolean }[]
   /** The model codes the shops write for it, when they do not write the same one. */
   modelCodes: string[]
   /**
@@ -130,7 +143,11 @@ function sharesCore(a: string, b: string): boolean {
 /** Why this row cannot be compared with another shop's, or null when it can. */
 function whyNot(row: LedgerRow): Excluded | null {
   const base = { product: row.product, shop: row.shop, price: row.price }
-  if (row.status !== 'VERIFIED') return { ...base, reason: 'not verified', detail: row.status }
+  // A price from the shop's own API is the shop's price for that product and pack, so it
+  // is compared; it is carried with fromApi so the reader can see how it was read. Every
+  // other status is still refused.
+  if (row.status !== 'VERIFIED' && row.status !== 'API ONLY')
+    return { ...base, reason: 'not verified', detail: row.status }
   if (row.stock === 'out_of_stock') return { ...base, reason: 'not for sale', detail: 'the page says sold out' }
   // A price on a marketplace page belongs to whoever sells it there. With the seller read
   // and carried beside the number it is an honest row; without it the row is the shop's
@@ -230,6 +247,7 @@ export function buildComparisons(rows: LedgerRow[]): { comparisons: Comparison[]
         url: cheapest.url,
         readAt: cheapest.recordedAt ?? null,
         seller: cheapest.seller ?? null,
+        fromApi: cheapest.status === 'API ONLY',
       },
       priciest: {
         shop: priciest.shop,
@@ -237,10 +255,12 @@ export function buildComparisons(rows: LedgerRow[]): { comparisons: Comparison[]
         url: priciest.url,
         readAt: priciest.recordedAt ?? null,
         seller: priciest.seller ?? null,
+        fromApi: priciest.status === 'API ONLY',
       },
       difference,
       differencePct,
-      prices: list.map((r) => ({ shop: r.shop, price: r.price, seller: r.seller ?? null })),
+      kind: cheapest.seller || priciest.seller ? 'shop vs marketplace seller' : 'shop vs shop',
+      prices: list.map((r) => ({ shop: r.shop, price: r.price, seller: r.seller ?? null, fromApi: r.status === 'API ONLY' })),
       modelCodes,
       note: notes.length ? notes.join('; ') : null,
     })

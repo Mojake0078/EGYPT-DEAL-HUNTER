@@ -44,7 +44,7 @@
   {
     "family": "ariel lavender",
     "unit": "kg",
-    "packSizes": 4,
+    "packSizes": 5,
     "cheapestPack": {
       "shop": "metro",
       "price": 339.95,
@@ -72,6 +72,14 @@
         "url": "https://spinneys-egypt.com/en/product/ariel-washing-powder-low-suds-lavender-8kg"
       },
       {
+        "shop": "seoudi",
+        "price": 479.95,
+        "sizeRaw": "8 Kg",
+        "unitPrice": 59.99,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/ariel-automatic-powder-detergent-lavender-8-kg"
+      },
+      {
         "shop": "metro",
         "price": 489.95,
         "sizeRaw": "8Kg",
@@ -86,6 +94,14 @@
         "unitPrice": 75.54,
         "outlier": null,
         "url": "https://www.metro-markets.com/product/Ariel-Automatic-Powder-Lavender-4.5Kg/40419"
+      },
+      {
+        "shop": "seoudi",
+        "price": 364.95,
+        "sizeRaw": "4.5 kg",
+        "unitPrice": 81.1,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/ariel-automatic-powder-detergent-lavender-4-5-kg"
       }
     ],
     "unsized": [],
@@ -103,7 +119,7 @@
   {
     "family": "crystal",
     "unit": "l",
-    "packSizes": 2,
+    "packSizes": 4,
     "cheapestPack": {
       "shop": "hyperone",
       "price": 123.5,
@@ -113,15 +129,31 @@
       "url": "https://www.hyperone.com.eg/en/900-6222000506014"
     },
     "cheapestUnit": {
-      "shop": "hyperone",
-      "price": 123.5,
-      "sizeRaw": "1L",
-      "unitPrice": 123.5,
+      "shop": "kheirzaman",
+      "price": 155.75,
+      "sizeRaw": "1.6l",
+      "unitPrice": 97.34,
       "outlier": null,
-      "url": "https://www.hyperone.com.eg/en/900-6222000506014"
+      "url": "https://www.kheirzaman.com/en/product/3475/Crystal%20Sunflower%20Oil%20-%201.6l"
     },
-    "packTrapPct": null,
+    "packTrapPct": 26.9,
     "unitRanked": [
+      {
+        "shop": "kheirzaman",
+        "price": 155.75,
+        "sizeRaw": "1.6l",
+        "unitPrice": 97.34,
+        "outlier": null,
+        "url": "https://www.kheirzaman.com/en/product/3475/Crystal%20Sunflower%20Oil%20-%201.6l"
+      },
+      {
+        "shop": "seoudi",
+        "price": 195.75,
+        "sizeRaw": "1.6 Liter",
+        "unitPrice": 122.34,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/crystal-sunflower-oil-1-6-liter"
+      },
       {
         "shop": "hyperone",
         "price": 123.5,
@@ -208,6 +240,48 @@
         "url": "https://www.noon.com/egypt-en/downy-fabric-softener-valley-dew-1l/Z5BC3CE9273E0D5503BF5Z/p/"
       }
     ]
+  },
+  {
+    "family": "dishwashing fairy lemon",
+    "unit": "l",
+    "packSizes": 2,
+    "cheapestPack": {
+      "shop": "carrefour",
+      "price": 304.99,
+      "sizeRaw": "2 Liter",
+      "unitPrice": 152.5,
+      "outlier": null,
+      "url": "https://www.carrefouregypt.com/mafegy/en/fairy-dishwashing-bulk-lemon-2l/p/624678"
+    },
+    "cheapestUnit": {
+      "shop": "carrefour",
+      "price": 304.99,
+      "sizeRaw": "2 Liter",
+      "unitPrice": 152.5,
+      "outlier": null,
+      "url": "https://www.carrefouregypt.com/mafegy/en/fairy-dishwashing-bulk-lemon-2l/p/624678"
+    },
+    "packTrapPct": null,
+    "unitRanked": [
+      {
+        "shop": "carrefour",
+        "price": 304.99,
+        "sizeRaw": "2 Liter",
+        "unitPrice": 152.5,
+        "outlier": null,
+        "url": "https://www.carrefouregypt.com/mafegy/en/fairy-dishwashing-bulk-lemon-2l/p/624678"
+      },
+      {
+        "shop": "seoudi",
+        "price": 319.95,
+        "sizeRaw": "2 L",
+        "unitPrice": 159.98,
+        "outlier": null,
+        "url": "https://seoudisupermarket.com/en/fairy-concentrated-dishwashing-liquid-with-lemon-scent-2-l"
+      }
+    ],
+    "unsized": [],
+    "excluded": []
   },
   {
     "family": "juhayna",

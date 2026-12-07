@@ -146,3 +146,41 @@ test('comparison: a first-party shop needs no seller line', () => {
   ])
   assert.equal(comparisons.length, 1)
 })
+
+test('comparison: a marketplace seller against a shop is labelled as such', () => {
+  const { comparisons } = buildComparisons([
+    row({ shop: 'noon', price: 17684, seller: 'Super M', product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),
+    row({ shop: 'hyperone', price: 15699, product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H' }),
+    row({ shop: 'spinneys', price: 99.95, product: 'Downy Fabric Softener Valley Dew, 1 L' }),
+    row({ shop: 'metro', price: 112.95, product: 'Downy Fabric Softener Valley Dew -1l' }),
+  ])
+  const tv = comparisons.find((c) => /samsung/i.test(c.product))
+  const softener = comparisons.find((c) => /downy/i.test(c.product))
+  assert.equal(tv?.kind, 'shop vs marketplace seller')
+  assert.equal(softener?.kind, 'shop vs shop')
+})
+
+test('comparison: a price from the shop own API compares, and says so', () => {
+  // Seoudi's storefront gates product pages behind a delivery area, so its price comes
+  // from its own GraphQL. That is still Seoudi's price for the same pack: it compares,
+  // and the row carries fromApi so nobody reads it as a page read.
+  const { comparisons } = buildComparisons([
+    row({ shop: 'kheirzaman', price: 155.75, product: 'Crystal Sunflower Oil - 1.6l', status: 'VERIFIED' }),
+    row({ shop: 'seoudi', price: 195.75, product: 'Crystal Sunflower Oil - 1.6 Liter', status: 'API ONLY' }),
+  ])
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].cheapest.shop, 'kheirzaman')
+  assert.equal(comparisons[0].cheapest.fromApi, false)
+  assert.equal(comparisons[0].priciest.shop, 'seoudi')
+  assert.equal(comparisons[0].priciest.fromApi, true)
+  assert.equal(comparisons[0].difference, 40)
+})
+
+test('comparison: a partially verified price still compares with nothing', () => {
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'kheirzaman', price: 155.75, product: 'Crystal Sunflower Oil - 1.6l' }),
+    row({ shop: 'seoudi', price: 195.75, product: 'Crystal Sunflower Oil - 1.6 Liter', status: 'PARTIALLY VERIFIED' }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'not verified' && e.detail === 'PARTIALLY VERIFIED'), true)
+})

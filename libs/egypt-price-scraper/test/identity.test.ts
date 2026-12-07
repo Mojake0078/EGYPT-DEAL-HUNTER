@@ -117,3 +117,49 @@ test('identity: Fairy names a brand, so its listing is identified', () => {
   assert.equal(id.brand, 'fairy')
   assert.equal(id.confident, true)
 })
+
+test('identity: the key does not contain the shop spelling', () => {
+  // The key is brand, size and variant, normalised; the raw name is display only.
+  const a = productIdentity('Ariel Automatic Laundry Powder Detergent with Lavendar Scent - 8 Kg')
+  const b = productIdentity('Ariel Automatic Laundry Powder Lavender, 8 kg')
+  assert.equal(a.key, b.key)
+  assert.equal(String(a.key).includes('lavendar'), false)
+})
+
+test('identity: the same oil in three spellings is one product, not three', () => {
+  const a = productIdentity('Crystal Sunflower Oil - 1.6 Liter')
+  const b = productIdentity('Crystal Sunflower Oil - 1.6l')
+  const c = productIdentity('Crystal Sunflower Oil 1.6 L')
+  assert.equal(a.kind, 'sunflower oil')
+  assert.equal(a.confident, true)
+  assert.equal(sameProduct(a, b), true)
+  assert.equal(sameProduct(a, c), true)
+})
+
+test('identity: a brand sunflower oil is not its corn oil', () => {
+  const sunflower = productIdentity('Crystal Sunflower Oil - 1.6l')
+  const corn = productIdentity('Crystal Corn Oil - 1.6l')
+  assert.equal(corn.kind, 'corn oil')
+  assert.equal(sameProduct(sunflower, corn), false)
+  assert.notEqual(sunflower.key, corn.key)
+})
+
+test('identity: a 1 litre bottle is not a 1.6 litre bottle', () => {
+  const small = productIdentity('Crystal Sunflower Oil - 1L')
+  const large = productIdentity('Crystal Sunflower Oil - 1.6l')
+  assert.equal(sameProduct(small, large), false)
+})
+
+test('identity: Fairy dishwashing liquid matches across two shops wording', () => {
+  const a = productIdentity('Fairy Liquid Dishwashing - 2 Liter - Lemon Scent')
+  const b = productIdentity('Fairy Concentrated Dishwashing Liquid with Lemon Scent - 2 L')
+  assert.equal(a.kind, 'dishwashing liquid')
+  assert.equal(sameProduct(a, b), true)
+})
+
+test('identity: Fairy dishwashing liquid is not Fairy dishwasher tablets', () => {
+  const liquid = productIdentity('Fairy Liquid Dishwashing - 2 Liter - Lemon Scent')
+  const tablets = productIdentity('Fairy Dishwasher Tablets - 80 Pieces')
+  assert.equal(tablets.kind, 'dishwasher tablets')
+  assert.equal(sameProduct(liquid, tablets), false)
+})
