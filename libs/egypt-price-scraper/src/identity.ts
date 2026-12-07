@@ -309,6 +309,10 @@ const NOISE = new Set([
   'midnight',
   'ultramarine',
   'graphite',
+  // A phone's colour is a finish of one model, not a second product: Carrefour's A56 256 GB
+  // is "Awesome Olive" and Raya's is "Awesome Graphite", and the two compared with nothing
+  // until the finish stopped being part of the key. "olive oil" is a kind, not a colour.
+  'olive',
   'titanium',
   'titan',
   'squad',
@@ -563,11 +567,16 @@ export function productIdentity(title: string): Identity {
     // letters are a word the key already knows is that word: a variant if it is a variant,
     // nothing at all if it is noise.
     const alpha = normaliseWord(m[0].replace(/\d+/g, ''))
-    if (alpha && VARIANT.has(alpha)) {
+    // A single letter in front of digits is a model family, not a word: "A56", "A16", "S24".
+    // The word rule below is for catalogue codes hung on real words ("BUKHOUR2"), and it read
+    // "A56" as the article "a" and threw the model away, which left every Samsung A-series
+    // handset unidentified and uncomparable on 7 Dec 2026.
+    const isWord = alpha.length >= 3
+    if (isWord && VARIANT.has(alpha)) {
       variantCodes.add(alpha)
       continue
     }
-    if (alpha && NOISE.has(alpha)) continue
+    if (isWord && NOISE.has(alpha)) continue
     if (!/[A-Z]/.test(tok) || !/\d/.test(tok)) continue
     if (SPEC_TAIL.test(tok) && SPECS.has(tok.replace(/^\d+/, ''))) continue
     models.add(tok)
@@ -645,7 +654,14 @@ function sizesConflict(a: string[], b: string[]): boolean {
   for (const [unit, values] of x) {
     const other = y.get(unit)
     if (!other) continue
-    if (![...values].some((v) => other.has(v))) return true
+    const shared = [...values].filter((v) => other.has(v)).length
+    if (shared === 0) return true
+    // A phone names two quantities in the same unit: 128 GB of storage and 8 GB of RAM.
+    // Overlap alone then hides the difference, because the RAM matches while the storage
+    // does not, and a 128 GB handset was compared against a 256 GB one on 7 Dec 2026. When
+    // both titles name the same number of quantities of a unit, they must be the same ones;
+    // a title with an extra size (a television plus a wall mount) is still the same product.
+    if (values.size === other.size && shared < values.size) return true
   }
   return false
 }

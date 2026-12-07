@@ -135,6 +135,8 @@ const out = rows.map((r) => {
     query: r.q,
     category: r.cat,
     note: [r.note, conflict?.note].filter(Boolean).join(' | '),
+    // A caveat stated in the working ledger travels into every place the price is quoted.
+    caveat: (r as { caveat?: string | null }).caveat ?? null,
   }
 })
 

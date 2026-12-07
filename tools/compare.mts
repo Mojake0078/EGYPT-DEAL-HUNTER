@@ -149,6 +149,59 @@ const sections = [
 ]
 writeFileSync(MD, sections.join('\n'))
 
+/**
+ * The electronics half, on its own page and to the same bar: every price read on the product page,
+ * with the seller named where the shop hosts other sellers and the time it was read. Only rows where
+ * two or more shops sell the same model with their own stock belong here; a row against a marketplace
+ * seller is not a shop comparison.
+ */
+const ELECTRONICS = new Set([
+  'btech',
+  'raya',
+  'dream2000',
+  'elbadr',
+  'kimostore',
+  'homzmart',
+  '2b',
+  'elaraby',
+])
+const electronics = comparisons.filter((c) => c.prices.some((p) => ELECTRONICS.has(p.shop)))
+/**
+ * The read window a row rests on: a comparison is only as current as its OLDER read, so both
+ * ends are printed. One time for two prices would claim the fresher one for both.
+ */
+const readWindow = (c: { cheapest: { readAt: string | null }; priciest: { readAt: string | null } }) => {
+  const a = when(c.cheapest.readAt)
+  const b = when(c.priciest.readAt)
+  return a === b ? a : `${a} \u2192 ${b}`
+}
+
+/**
+ * Which shop is out of line with the market, not just which one is cheaper. A shop asking 30%
+ * or more above another shop's price for the same model is the one to look at, and the row says
+ * so; below that the pair is a normal spread and the column says so instead of inventing a verdict.
+ */
+const outOfLine = (c: { differencePct: number; priciest: { shop: string } }) =>
+  c.differencePct >= 30 ? `${name(c.priciest.shop)} (+${c.differencePct}%)` : 'الفرق عادي'
+
+const electronicsLines = [
+  '# مقارنة الإلكترونيات',
+  '',
+  `${electronics.length} منتج إلكتروني عند أكتر من محل، كل سعر مقروء من صفحة المنتج نفسه ومعاه وقت القراءة. البائع مكتوب جنب السعر لو المحل بيستضيف بائعين تانيين، والسعر اللي مش سعر المحل مش داخل الجدول.`,
+  '',
+  '| المنتج | الأرخص | الأغلى | الفرق | اتقرأ | مين برّه السوق | ملاحظة |',
+  '|---|---|---|---|---|---|---|',
+  ...electronics.map(
+    (c) =>
+      `| ${c.product} | ${side(c.cheapest)} | ${side(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${readWindow(c)} | ${outOfLine(c)} | ${c.note ?? ''} |`,
+  ),
+  '',
+  '**مين برّه السوق:** المحل اللي بيطلب 30% أو أكتر فوق محل تاني على نفس الموديل هو اللي محتاج نظرة، والصف بيسميه. أقل من كده فرق عادي ومش بنخترع حكم.',
+  '',
+]
+writeFileSync('data/electronics.md', electronicsLines.join('\n'))
+console.log(electronicsLines.join('\n'))
+
 console.log(lines.join('\n'))
 const byReason = excluded.reduce<Record<string, number>>(
   (m, e) => ({ ...m, [e.reason]: (m[e.reason] ?? 0) + 1 }),

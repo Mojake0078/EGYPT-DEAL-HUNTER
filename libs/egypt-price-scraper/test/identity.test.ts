@@ -256,3 +256,41 @@ test('identity: "global version" is a market label, not a variant', () => {
   const plain = productIdentity('Xiaomi Redmi Note 14 Pro , 256 GB , 8 GB , 4G LTE , Dual-SIM - Ocean')
   assert.equal(sameProduct(global, plain), true)
 })
+
+test('identity: a single letter before the digits is a model, not the word "a"', () => {
+  // The catalogue-code rule reads "A56" as the article "a" plus "56" and drops it, so every
+  // Samsung A-series handset was unidentified and could not be compared at all on 7 Dec 2026.
+  const a56 = productIdentity('Samsung Galaxy A56 , 256 GB , 8 GB , 5G , Dual-SIM - Awesome Olive')
+  assert.deepEqual(a56.models, ['A56'])
+  const a16 = productIdentity('Samsung Galaxy A16 128GB 4GB RAM Black')
+  assert.deepEqual(a16.models, ['A16'])
+})
+
+test('identity: the colour a phone comes in is not a second product', () => {
+  // B.TECH sells the A56 256 GB in Awesome Olive, Raya in Awesome Graphite. Same handset,
+  // same storage, same RAM: the finish is a choice, not a different thing to compare.
+  const olive = productIdentity('Samsung Galaxy A56 , 256 GB , 8 GB , 5G , Dual-SIM - Awesome Olive')
+  const graphite = productIdentity('SAMSUNG Galaxy A56 Dual SIM, 256GB, 8GB RAM, 5G - Awesome Graphite')
+  assert.equal(sameProduct(olive, graphite), true)
+})
+
+test('identity: olive oil is still a kind, not a colour', () => {
+  const olive = productIdentity('Crystal Olive Oil 1 L')
+  const sunflower = productIdentity('Crystal Sunflower Oil 1 L')
+  assert.equal(olive.kind, 'olive oil')
+  assert.equal(sameProduct(olive, sunflower), false)
+})
+
+test('identity: storage and RAM are both in GB, and a different storage is a different phone', () => {
+  // Both titles carry 8 GB, which is the RAM, so an overlap check said "the sizes agree"
+  // and put a 128 GB A56 against a 256 GB A56: a 9.7% saving that does not exist.
+  const small = productIdentity('Samsung Galaxy A56 , 128 GB , 8 GB , 5G , Dual-SIM - Awesome Olive')
+  const big = productIdentity('SAMSUNG Galaxy A56 Dual SIM, 256GB, 8GB RAM, 5G - Awesome Graphite')
+  assert.equal(sameProduct(small, big), false)
+})
+
+test('identity: a television sold with a wall mount is still the same television', () => {
+  const plain = productIdentity('Samsung 43 Inch Crystal UHD 43U8000H Smart TV')
+  const withMount = productIdentity('Samsung 43 Inch Crystal UHD 43U8000H Smart TV with 26-63 Inch Wall Mount')
+  assert.equal(sameProduct(plain, withMount), true)
+})

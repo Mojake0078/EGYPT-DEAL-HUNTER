@@ -120,6 +120,26 @@ test("comparison: the shop's own extraordinary price stays, with a note", () => 
   assert.match(String(comparisons[0].note), /about 4\.6x the usual price/)
 })
 
+test("comparison: a caveat on the price travels into the row's own note", () => {
+  // The iPhone: Dream2000's 69,990 has a struck-through 84,000 beside it, so it is a markdown
+  // from that shop's own list and not the list price. A reader who is told only "61.3% dearer"
+  // reads it as the going rate, so the fact rides on the comparison row itself.
+  const product = 'Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine'
+  const { comparisons } = buildComparisons([
+    row({ shop: 'btech', product, price: 43399 }),
+    row({
+      shop: 'dream2000',
+      product,
+      price: 69990,
+      caveat: "LE 69,990 with a struck-through LE 84,000 beside it, so it is a markdown of 16.7% from that shop's own list",
+    }),
+  ])
+  assert.equal(comparisons.length, 1)
+  assert.equal(comparisons[0].priciest.shop, 'dream2000')
+  assert.match(String(comparisons[0].note), /struck-through LE 84,000/)
+  assert.match(String(comparisons[0].note), /dream2000:/)
+})
+
 test('comparison: one shop listing the product twice takes one place, at its lower price', () => {
   const { comparisons } = buildComparisons([
     row({ shop: 'noon', seller: 'noon', price: 17684, product: 'Samsung 43 Inch Crystal UHD U8000H 4K Smart TV' }),

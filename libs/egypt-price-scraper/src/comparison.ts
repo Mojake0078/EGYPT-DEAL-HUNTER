@@ -43,6 +43,12 @@ export interface LedgerRow {
    * real row: it is compared, and the note says it is extraordinary so nobody reads it as the rate.
    */
   extraordinary?: string | null
+  /**
+   * A fact the row must carry wherever it is quoted: a struck-through list price, a seller
+   * that is not the shop, a bundle. The caveat belongs on the row's own line, not in a
+   * footnote under the table, because a footnote is what a reader skips.
+   */
+  caveat?: string | null
 }
 
 export interface Side {
@@ -277,6 +283,7 @@ export function buildComparisons(rows: LedgerRow[]): { comparisons: Comparison[]
     // what stops it being read as the going rate.
     for (const r of [cheapest, priciest]) {
       if (r.extraordinary) notes.push(`${r.shop}: ${r.extraordinary}`)
+      if (r.caveat) notes.push(`${r.shop}: ${r.caveat}`)
     }
     comparisons.push({
       product: cheapest.product,
