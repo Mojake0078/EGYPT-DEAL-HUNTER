@@ -1,12 +1,13 @@
 # مقارنة الأسعار
 
-20 منتج عند أكتر من محل، من 115 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
+21 منتج عند أكتر من محل، من 116 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
 
 كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.
 
 | المنتج | الأرخص | الأغلى | الفرق | اتقرأ |
 |---|---|---|---|---|
 | Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine | B.TECH 43,399.00 | Dream2000 69,990.00 | 26,591.00 (61.3%) | 07/12 04:32 |
+| Samsung LED TV - 43 Inch - Crystal UHD - Vision AI Smart - 2026 - 43U8000H | HyperOne 15,699.00 | Raya 16,999.00 (بائع: Raya Shop) | 1,300.00 (8.3%) | 07/12 05:57 |
 | Jbl Go 4 Portable Bluetooth Speaker , Squad | B.TECH 1,849.00 | Kimostore 2,090.00 | 241.00 (13%) | 07/12 04:32 |
 | Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Receiver - UA55U8000H | Raya 22,499.00 (بائع: Raya Shop) | HyperOne 22,699.00 | 200.00 (0.9%) | 07/12 05:53 |
 | Anker A1384H11 Power Bank USB + 2x Type-C 30W Fast Charging 20000mAh - Black | Kimostore 2,400.00 | Dream2000 2,549.00 | 149.00 (6.2%) | 07/12 00:24 |
@@ -40,6 +41,7 @@
 - Noon 17,684.00 — Samsung 43 Inch Crystal UHD U8000H 4K Smart TV (2026 - Inter — sold by Super M, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 
 **مش محسوبة كتوفير قبل ما تتراجع:**
+- Samsung LED TV - 43 Inch - Crystal UHD - Vision AI Smart - 2 — the model codes differ only in their suffix (43U8000H / U8000H / UA43U8000H)
 - Samsung U8000H 55 Inch 4K UHD Smart LED TV with Built In Rec — the model codes differ only in their suffix (U8000H / UA55U8000H / UA55U8000HGXXP)
 
 **محلات اتقرأت وكتالوجها مش فيه الحاجة:**
