@@ -33,6 +33,8 @@ export interface LedgerRow {
   status: string
   /** Who sells it on that shop's page, when the page says. Null when the page did not say. */
   seller?: string | null
+  /** True when the seller string was actually read from this listing's page. False or absent means nobody looked. */
+  sellerRead?: boolean
   /** Set when the shop could not be read at all, with the reason. Such a row is a blind spot, not coverage. */
   unreachable?: string | null
   stock?: string | null
@@ -127,6 +129,13 @@ export interface Excluded {
  * price on the page is the shop's own; here it is only the shop's own when the page says
  * the shop is the seller, and a marketplace seller's asking price is not the shop's price.
  */
+/**
+ * Shops whose product pages publish a seller line. On these, a row with no seller string is not
+ * "the shop's own stock": it is a seller we did not read. The distinction is the whole point, so
+ * the two states get two different reasons in the output.
+ */
+export const SELLER_LINE_SHOPS = new Set(['noon', 'amazon', 'raya', 'carrefour', 'btech', 'homzmart'])
+
 const MARKETPLACE = new Set([
   'noon',
   'amazon',
@@ -159,7 +168,8 @@ export const SHOP_TRADING_NAMES: Record<string, string[]> = {
   btech: ['b.tech', 'btech'],
   dream2000: ['dream 2000', 'dream2000'],
   kimostore: ['kimo store', 'kimostore'],
-  elbadr: ['elbadr', 'el badr'],
+  elbadr: ['elbadr', 'el badr', 'el badr group'],
+  carrefour: ['carrefour'],
 }
 
 /** Seller strings already read and found to belong to someone other than the shop. */
@@ -178,9 +188,29 @@ export const REVIEWED_MARKETPLACE_SELLERS = new Set([
   'dataflow creative',
   // Carrefour's electronics listings are sold by third parties too; this one was read on its page.
   'radio talaat',
+  // B.TECH's own pages name these as the seller of the listing, read 7 Dec 2026 06:04.
+  'upgrade',
+  'more shopping',
+  'k&m the future makers',
+  'wow-tech-for-electronic-trading',
+  'nile_store',
+  'delta sons',
+  'eldebise store',
+  'yalla-tager',
+  'go shop',
 ])
 
 const sellerKey = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/**
+ * Is this price the shop's own stock? A seller string on the shop's allowlist is the shop; a page
+ * that publishes no seller line at all is a single-seller shop and the price is its own; anything
+ * else is somebody selling on the shop's site.
+ */
+export function isOwnStock(shop: string, seller: string | null | undefined): boolean {
+  if (seller) return sellerIsShop(seller, shop)
+  return !SELLER_LINE_SHOPS.has(shop)
+}
 
 /**
  * Is this seller the shop itself? Only an exact match against a name on the shop's own list.
@@ -208,7 +238,12 @@ function sharesCore(a: string, b: string): boolean {
 }
 
 /** Why this row cannot be compared with another shop's, or null when it can. */
-function whyNot(row: LedgerRow): Excluded | null {
+export interface CompareOptions {
+  /** Keep a marketplace seller's offer, with the seller named, instead of excluding it. */
+  includeMarketplaceSellers?: boolean
+}
+
+function whyNot(row: LedgerRow, options: CompareOptions = {}): Excluded | null {
   const base = { product: row.product, shop: row.shop, price: row.price }
   // A price from the shop's own API is the shop's price for that product and pack, so it
   // is compared; it is carried with fromApi so the reader can see how it was read. Every
@@ -219,6 +254,12 @@ function whyNot(row: LedgerRow): Excluded | null {
   // A price on a marketplace page belongs to whoever sells it there. With the seller read
   // and carried beside the number it is an honest row; without it the row is the shop's
   // price only in the reader's head, and that is where the wrong comparison comes from.
+  // A shop whose pages publish a seller line, with no seller on the row, is a GAP, not a pass:
+  // "no seller string" and "I did not look" used to be the same null, and the code picked the
+  // reading that let the row through. They print differently now.
+  if (!row.seller && SELLER_LINE_SHOPS.has(row.shop)) {
+    return { ...base, reason: 'seller unread', detail: 'the page carries a seller line and this listing\'s seller was not read' }
+  }
   if (!row.seller && MARKETPLACE.has(row.shop)) {
     return { ...base, reason: 'seller unknown', detail: 'the shop hosts other sellers and this listing\'s seller was not read' }
   }
@@ -228,16 +269,20 @@ function whyNot(row: LedgerRow): Excluded | null {
   // Not limited to the shops already known to host sellers: on 7 Dec 2026 Carrefour's own
   // product page said "Sold & Delivered by : Radio Talaat", so the test has to be the seller
   // string against the shop's list, wherever the string turns up.
-  if (row.seller && !sellerIsShop(row.seller, row.shop))
+  // A marketplace seller's offer is kept when the caller asks for offers rather than shop prices
+  // (the electronics half does): the seller is named on the row, so the reader knows what they
+  // are buying and from whom. The grocery table still asks for the shop's own prices only.
+  if (row.seller && !sellerIsShop(row.seller, row.shop) && !options.includeMarketplaceSellers)
     return { ...base, reason: 'third-party-seller', detail: `sold by ${row.seller}, not by the shop` }
   // The other kinds make the PRODUCT a different thing: a different pack, a bundle with a gift,
   // something nobody can buy. Each keeps its own name in the record.
   const kind = row.outlier?.kind
-  if (kind === 'third-party-seller')
+  if (kind === 'third-party-seller' && !options.includeMarketplaceSellers)
     return { ...base, reason: 'third-party-seller', detail: row.outlier?.why ?? 'a marketplace seller, not the shop' }
   if (kind === 'different-pack') return { ...base, reason: 'different pack', detail: row.outlier?.why ?? kind }
   if (kind === 'bundle-with-gift') return { ...base, reason: 'bundle with a gift', detail: row.outlier?.why ?? kind }
-  if (kind) return { ...base, reason: 'not for sale', detail: row.outlier?.why ?? kind }
+  if (kind && !(kind === 'third-party-seller' && options.includeMarketplaceSellers))
+    return { ...base, reason: 'not for sale', detail: row.outlier?.why ?? kind }
   return null
 }
 
@@ -245,11 +290,11 @@ function whyNot(row: LedgerRow): Excluded | null {
  * Every product more than one shop sells, cheapest first by saving. Rows that cannot be
  * compared are returned with their reason rather than dropped.
  */
-export function buildComparisons(rows: LedgerRow[]): { comparisons: Comparison[]; excluded: Excluded[] } {
+export function buildComparisons(rows: LedgerRow[], options: CompareOptions = {}): { comparisons: Comparison[]; excluded: Excluded[] } {
   const excluded: Excluded[] = []
   const usable: LedgerRow[] = []
   for (const row of rows) {
-    const no = whyNot(row)
+    const no = whyNot(row, options)
     if (no) excluded.push(no)
     else usable.push(row)
   }

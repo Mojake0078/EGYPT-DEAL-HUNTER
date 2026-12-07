@@ -9,7 +9,7 @@
  *   npx tsx tools/compare.mts path/to/ledger.jsonl
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { buildComparisons, type LedgerRow } from '../libs/egypt-price-scraper/src/comparison.js'
+import { buildComparisons, isOwnStock, type LedgerRow } from '../libs/egypt-price-scraper/src/comparison.js'
 
 const SRC = process.argv[2] ?? 'data/ledger.jsonl'
 const OUT = process.argv[3] ?? 'data/comparisons.jsonl'
@@ -165,7 +165,15 @@ const ELECTRONICS = new Set([
   '2b',
   'elaraby',
 ])
-const electronics = comparisons.filter((c) => c.prices.some((p) => ELECTRONICS.has(p.shop)))
+/**
+ * The electronics half compares OFFERS, not shops. In Egyptian electronics most listings on a big
+ * retailer's site belong to a marketplace seller, so a shop-vs-shop table would be empty and would
+ * also answer a question nobody asked: what he can buy, from whom, at what price is the question.
+ * Each row names the seller and says whether it is the shop or somebody selling on the shop's site.
+ */
+const offers = buildComparisons(rows, { includeMarketplaceSellers: true }).comparisons.filter((c) =>
+  c.prices.some((p) => ELECTRONICS.has(p.shop)),
+)
 /**
  * The read window a row rests on: a comparison is only as current as its OLDER read, so both
  * ends are printed. One time for two prices would claim the fresher one for both.
@@ -184,29 +192,40 @@ const readWindow = (c: { cheapest: { readAt: string | null }; priciest: { readAt
 const outOfLine = (c: { differencePct: number; priciest: { shop: string } }) =>
   c.differencePct >= 30 ? `${name(c.priciest.shop)} (+${c.differencePct}%)` : 'الفرق عادي'
 
+/** A price with the seller and whose stock it is: the shop's own, or somebody selling there. */
+const offerSide = (p: { shop: string; price: number; seller: string | null; fromApi: boolean }) => {
+  const base = `${name(p.shop)} ${money(p.price)}${p.fromApi ? '\u2020' : ''}`
+  if (!p.seller) return `${base} (المحل نفسه)`
+  return isOwnStock(p.shop, p.seller) ? `${base} (المحل نفسه)` : `${base} (بائع على السوق: ${p.seller})`
+}
+
+const allOffers = offers.flatMap((c) => c.prices)
+const ownCount = allOffers.filter((p) => isOwnStock(p.shop, p.seller)).length
+const marketCount = allOffers.length - ownCount
+
 const electronicsLines = [
   '# مقارنة الإلكترونيات',
   '',
-  `${electronics.length} منتج إلكتروني عند أكتر من محل، كل سعر مقروء من صفحة المنتج نفسه ومعاه وقت القراءة. البائع مكتوب جنب السعر لو المحل بيستضيف بائعين تانيين، والسعر اللي مش سعر المحل مش داخل الجدول.`,
-  // A recorded change, not a computed one: on 7 Dec 2026 the Samsung A56 row moved from shop-to-shop
-  // to shop-to-seller when "Rayashop Mobile" stopped counting as Raya itself. It is printed so the
-  // table's own history is visible instead of a row quietly disappearing.
-  'صف واحد (سامسونج A56) اتنقل من "محل ضد محل" لـ"محل ضد بائع" لما اسم البائع مابقاش دليل على إنه المحل نفسه.',
+  '**اللي لقيته الأول:** في إلكترونيات مصر، أغلب اللي معروض على مواقع المحلات الكبيرة بيبقى من بائع تالت مش من المحل نفسه. اللي تحت هو اللي معروض فعلًا: المنتج، مين بيبيعه، وبكام، وكل سعر مقروء من صفحة العرض نفسه ومعاه وقت قراءته.',
+  `من ${allOffers.length} عرض في الجدول، ${ownCount} من المحل نفسه و${marketCount} من بائع على السوق.`,
+  '',
+  '**الفرق ده بيفرق في إيه:** البائع اللي على السوق مش المحل. الضمان والاسترجاع وخدمة ما بعد البيع بيتبعوا البائع، مش الاسم اللي على الموقع. لما تشوف فرق كبير، شوف مين اللي بيبيع قبل ما تفرح بالفرق.',
   '',
   '| المنتج | الأرخص | الأغلى | الفرق | اتقرأ | مين برّه السوق | ملاحظة |',
   '|---|---|---|---|---|---|---|',
-  ...electronics.map(
+  ...offers.map(
     (c) =>
-      `| ${c.product} | ${side(c.cheapest)} | ${side(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${readWindow(c)} | ${outOfLine(c)} | ${c.note ?? ''} |`,
+      `| ${c.product} | ${offerSide(c.cheapest)} | ${offerSide(c.priciest)} | ${money(c.difference)} (${c.differencePct}%) | ${readWindow(c)} | ${outOfLine(c)} | ${c.note ?? ''} |`,
   ),
   '',
-  '**مين برّه السوق:** المحل اللي بيطلب 30% أو أكتر فوق محل تاني على نفس الموديل هو اللي محتاج نظرة، والصف بيسميه. أقل من كده فرق عادي ومش بنخترع حكم.',
+  '**مين برّه السوق:** العرض اللي بيطلب 30% أو أكتر فوق عرض تاني لنفس الموديل هو اللي محتاج نظرة، والصف بيسميه ببائعه. أقل من كده فرق عادي ومش بنخترع حكم.',
   '',
   // Recorded facts about what is NOT in the table, with the date they were read. A named gap is
   // honest; a guessed price is not.
   '**اللي مش في الجدول:**',
-  '- كارفور: الصفحة بتفتح، بس موبايل A56 اللي عليها مكتوب "Sold & Delivered by : Radio Talaat" (28,139 ج.م، اتقرأ 07/12 06:02)، يعني بائع على السوق مش كارفور نفسه، فالصف اتسجل باسم البائع ومش داخل المقارنة.',
   '- أمازون: مقفول على مستوى المنصة، فمش مقروء لا الصفحة ولا البائع (16 صف في الدفتر).',
+  '- كارفور: موبايل A56 اللي عليها مكتوب "Sold & Delivered by : Radio Talaat" (28,139 ج.م، اتقرأ 07/12 06:02) فالصف اتسجل باسم البائع وداخل الجدول كبائع على السوق، مش كارفور نفسه.',
+  '- الصفوف اللي البائع فيها مش مقروء مابتظهرش هنا خالص، وبتتسجل في الدفتر باسم "البائع مش مقروء" — مش "المحل بيبيع بنفسه".',
   '',
 ]
 writeFileSync('data/electronics.md', electronicsLines.join('\n'))

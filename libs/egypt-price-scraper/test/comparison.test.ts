@@ -125,15 +125,19 @@ test("comparison: a caveat on the price travels into the row's own note", () => 
   // from that shop's own list and not the list price. A reader who is told only "61.3% dearer"
   // reads it as the going rate, so the fact rides on the comparison row itself.
   const product = 'Apple iPhone 16 ,128 GB ,8 GB ,5G ,Single SIM - Ultramarine'
-  const { comparisons } = buildComparisons([
-    row({ shop: 'btech', product, price: 43399 }),
+  const { comparisons } = buildComparisons(
+    [
+      row({ shop: 'btech', product, price: 43399, seller: 'UPGRADE', sellerRead: true }),
     row({
       shop: 'dream2000',
       product,
       price: 69990,
       caveat: "LE 69,990 with a struck-through LE 84,000 beside it, so it is a markdown of 16.7% from that shop's own list",
-    }),
-  ])
+      }),
+    ],
+    // The electronics half compares offers, so a marketplace seller's price stays in.
+    { includeMarketplaceSellers: true },
+  )
   assert.equal(comparisons.length, 1)
   assert.equal(comparisons[0].priciest.shop, 'dream2000')
   assert.match(String(comparisons[0].note), /struck-through LE 84,000/)
@@ -202,7 +206,7 @@ test('comparison: a marketplace price with no seller read is not compared', () =
     row({ shop: 'amazon', price: 190, seller: null, product: 'Downy fabric softener with valley dew scent - 1 L' }),
     row({ shop: 'spinneys', price: 99.95, seller: null, product: 'Downy Fabric Softener Valley Dew, 1 L' }),
   ])
-  assert.equal(excluded.some((e) => e.reason === 'seller unknown' && e.shop === 'amazon'), true)
+  assert.equal(excluded.some((e) => e.reason === 'seller unread' && e.shop === 'amazon'), true)
 })
 
 test('comparison: a first-party shop needs no seller line', () => {
@@ -307,7 +311,7 @@ test('comparison: a marketplace listing next to two shops leaves the two shops c
   // The stranger's row goes with his name recorded; the two shops still compare each other.
   const product = 'Persil Deep Clean Automatic Powder Detergent - 8 kg'
   const { comparisons, excluded } = buildComparisons([
-    row({ shop: 'carrefour', price: 444.99, product }),
+    row({ shop: 'carrefour', price: 444.99, product, seller: 'Carrefour', sellerRead: true }),
     row({ shop: 'metro', price: 489.95, product }),
     row({
       shop: 'noon',
@@ -344,7 +348,7 @@ test('comparison: Raya is a marketplace, and its own stock is Raya Shop', () => 
   const product = 'Philips EasySpeed Steam Iron, 2000 Watt, Red - GC1742/46'
   const { comparisons, excluded } = buildComparisons([
     row({ shop: 'raya', product, price: 1798, seller: 'Jumpo Electronics' }),
-    row({ shop: 'btech', product, price: 1679, seller: null }),
+    row({ shop: 'btech', product, price: 1679, seller: 'B.TECH', sellerRead: true }),
   ])
   assert.equal(comparisons.length, 0)
   assert.equal(excluded.some((e) => e.reason === 'third-party-seller' && /Jumpo/.test(e.detail)), true)
