@@ -16,7 +16,7 @@
  * "outlier" alone tells them nothing they can act on.
  */
 
-import type { ListingStock } from './types.js'
+import { isBuyableNow, notBuyableReason, toAvailability, type Availability } from './availability.js'
 
 export type OutlierKind = 'third-party-seller' | 'different-pack' | 'bundle-with-gift' | 'out-of-stock'
 
@@ -40,7 +40,7 @@ export interface OfferFacts {
   /** Units in the pack: 6 for "Pack of 6". */
   packCount?: number | null
   /** Stock as the page states it. */
-  stock?: ListingStock
+  stock?: Availability | null
   /** The middle price of the other offers for the same product, when there are enough to have one. */
   medianPrice?: number | null
 }
@@ -62,10 +62,11 @@ const SELLER_RATIO = 1.5
 export function classifyOffer(facts: OfferFacts): OutlierVerdict {
   const title = facts.title
 
-  if (facts.stock === 'out_of_stock') {
+  const availability = toAvailability(facts.stock)
+  if (!isBuyableNow(availability)) {
     return {
       kind: 'out-of-stock',
-      why: 'the page says out of stock, so the price cannot be paid',
+      why: `${notBuyableReason(availability)}, so the price cannot be paid`,
       shopper: 'Ignore the price. Nobody can buy it at that number today.',
     }
   }
