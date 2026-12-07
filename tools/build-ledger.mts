@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { productIdentity, sameProduct, type Identity } from '../libs/egypt-price-scraper/src/identity.js'
 import { classifyOffer } from '../libs/egypt-price-scraper/src/outlier.js'
+import { partitionRows } from '../libs/egypt-price-scraper/src/ledger-rows.js'
 import {
   displayUnitPrice,
   familyOf,
@@ -30,11 +31,18 @@ const packOf = (title: string) => {
   return m ? Number(m[1]) : 1
 }
 
-const rows = readFileSync(SRC, 'utf8')
+const read = readFileSync(SRC, 'utf8')
   .trim()
   .split('\n')
   .map((l) => JSON.parse(l))
-  .filter((r) => r.productTitle && r.url && r.shop)
+
+// A row without a page is refused with a reason and written down. Filtering it out
+// silently makes a price with no source look like a price that was never offered.
+const { accepted: rows, rejected } = partitionRows(read)
+writeFileSync(
+  'data/rejected.jsonl',
+  rejected.map((r) => JSON.stringify(r)).join('\n') + (rejected.length ? '\n' : ''),
+)
 
 const out = rows.map((r) => {
   const id = productIdentity(r.productTitle)
@@ -190,6 +198,7 @@ const comparisons = clusters.filter((c) => c.shops.size >= 2)
 console.log(
   JSON.stringify({
     rows: out.length,
+    rejected: rejected.map((r) => `${r.reason}: ${r.shop} ${r.price ?? ''} ${r.query ?? ''}`.trim()),
     byStatus,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,

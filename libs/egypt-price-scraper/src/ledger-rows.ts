@@ -1,0 +1,52 @@
+/**
+ * What may enter the ledger, and what is refused out loud.
+ *
+ * A row is one shop's price for one product, and a price without a page behind it is
+ * not a price: it cannot be re-read, argued with, or corrected. So a row missing its
+ * URL, its title or its shop is rejected with a reason and recorded, not dropped.
+ *
+ * This exists because one did get in. Metro, query "Persil powder 2.5kg", 199.95, no
+ * product URL: Metro returned no matching listing at the re-check, the price kept its
+ * number and lost its page, and the builder filtered the row out silently. A silently
+ * missing row is indistinguishable from a row that never existed, which is how a
+ * ledger stops being trustworthy without anyone noticing.
+ */
+
+export type RejectionReason = 'no url' | 'no title' | 'no shop'
+
+export interface RejectedRow {
+  reason: RejectionReason
+  shop: string | null
+  price: number | null
+  query: string | null
+  row: Record<string, unknown>
+}
+
+export interface Partition<T> {
+  accepted: T[]
+  rejected: RejectedRow[]
+}
+
+export function partitionRows<T extends { url?: string | null; productTitle?: string | null; shop?: string | null; price?: number | null; q?: string | null }>(
+  rows: T[],
+): Partition<T> {
+  const accepted: T[] = []
+  const rejected: RejectedRow[] = []
+  for (const row of rows) {
+    // No page comes before no title: a row without a URL is unverifiable whatever else
+    // it carries, and that is the failure this exists to make visible.
+    const reason: RejectionReason | null = !row.shop
+      ? 'no shop'
+      : !row.url || !row.url.trim()
+        ? 'no url'
+        : !row.productTitle
+          ? 'no title'
+          : null
+    if (reason) {
+      rejected.push({ reason, shop: row.shop ?? null, price: row.price ?? null, query: row.q ?? null, row: row as unknown as Record<string, unknown> })
+      continue
+    }
+    accepted.push(row)
+  }
+  return { accepted, rejected }
+}
