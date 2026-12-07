@@ -176,6 +176,8 @@ export const REVIEWED_MARKETPLACE_SELLERS = new Set([
   'gearhub',
   'evolution e-commerce',
   'dataflow creative',
+  // Carrefour's electronics listings are sold by third parties too; this one was read on its page.
+  'radio talaat',
 ])
 
 const sellerKey = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -223,7 +225,10 @@ function whyNot(row: LedgerRow): Excluded | null {
   // A marketplace seller's asking price is not the shop's price, whatever its size: a 5x listing
   // and a 1.1x listing are the same fact about who is selling, and the shopper would be buying
   // from a stranger. The seller is named in the reason so the record says who it was.
-  if (MARKETPLACE.has(row.shop) && row.seller && !sellerIsShop(row.seller, row.shop))
+  // Not limited to the shops already known to host sellers: on 7 Dec 2026 Carrefour's own
+  // product page said "Sold & Delivered by : Radio Talaat", so the test has to be the seller
+  // string against the shop's list, wherever the string turns up.
+  if (row.seller && !sellerIsShop(row.seller, row.shop))
     return { ...base, reason: 'third-party-seller', detail: `sold by ${row.seller}, not by the shop` }
   // The other kinds make the PRODUCT a different thing: a different pack, a bundle with a gift,
   // something nobody can buy. Each keeps its own name in the record.

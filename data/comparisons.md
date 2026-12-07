@@ -1,6 +1,6 @@
 # مقارنة الأسعار
 
-21 منتج عند أكتر من محل، من 118 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
+21 منتج عند أكتر من محل، من 119 صف في الليدجر. الفرق = الأغلى ناقص الأرخص، والنسبة منه للأرخص.
 
 كل سعر جنبه البائع لو المحل مش هو اللي بيبيع، وجنبه الوقت اللي اتقرأ فيه. السعر قياس بوقت، من غير وقته يبقى ذكرى.
 
@@ -39,6 +39,7 @@
 - Noon 2,417.94 — Persil Washing Powder for Automatic Washing Machines - 8 kg — sold by Dataflow Creative, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Raya 1,798.00 — Philips EasySpeed Steam Iron, 2000 Watt, Red - GC1742/46 ( I — sold by Jumpo Electronics, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Raya 27,299.00 — SAMSUNG Galaxy A56 Dual SIM, 256GB, 8GB RAM, 5G - Awesome Gr — sold by Rayashop Mobile, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
+- Carrefour 28,139.00 — Samsung Mobile Galaxy A56, 256GB, 8GB RAM, 5G, Awesome Graph — sold by Radio Talaat, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 - Noon 17,684.00 — Samsung 43 Inch Crystal UHD U8000H 4K Smart TV (2026 - Inter — sold by Super M, not by the shop. السعر مش سعر المحل، والصف في الليدجر بالبائع اللي عليه.
 
 **مش محسوبة كتوفير قبل ما تتراجع:**

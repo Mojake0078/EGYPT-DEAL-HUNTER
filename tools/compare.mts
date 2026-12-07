@@ -202,6 +202,12 @@ const electronicsLines = [
   '',
   '**مين برّه السوق:** المحل اللي بيطلب 30% أو أكتر فوق محل تاني على نفس الموديل هو اللي محتاج نظرة، والصف بيسميه. أقل من كده فرق عادي ومش بنخترع حكم.',
   '',
+  // Recorded facts about what is NOT in the table, with the date they were read. A named gap is
+  // honest; a guessed price is not.
+  '**اللي مش في الجدول:**',
+  '- كارفور: الصفحة بتفتح، بس موبايل A56 اللي عليها مكتوب "Sold & Delivered by : Radio Talaat" (28,139 ج.م، اتقرأ 07/12 06:02)، يعني بائع على السوق مش كارفور نفسه، فالصف اتسجل باسم البائع ومش داخل المقارنة.',
+  '- أمازون: مقفول على مستوى المنصة، فمش مقروء لا الصفحة ولا البائع (16 صف في الدفتر).',
+  '',
 ]
 writeFileSync('data/electronics.md', electronicsLines.join('\n'))
 console.log(electronicsLines.join('\n'))
