@@ -36,14 +36,42 @@ export const isBotChallenge = (html: string) => /bm-verify|triggerInterstitialCh
 /** Cloudflare's interstitial instead of the page. */
 export const isCloudflareChallenge = (html: string) => /<title>Just a moment|cf_chl_opt|challenge-form/.test(html)
 
-/** Turn a 403 or a Cloudflare challenge into a BlockedError (for any fetched page, text or not). */
+/**
+ * A body with no page in it is a refusal, not an empty result.
+ *
+ * Carrefour answers 200 with `<!DOCTYPE html><html><body><p></p></body></html>` to a
+ * plain client: 53 bytes, no text. A parser reads that as "the shop had no matching
+ * listing", so a block enters the ledger as a negative result - the same failure
+ * wearing the shape of an answer. Anything under MIN_PAGE_BYTES that is not a whole
+ * page, or that carries no readable text at all, is reported as blocked and stays
+ * visible in the report instead of quietly becoming "no results".
+ */
+export const MIN_PAGE_BYTES = 512
+
+/** True when a body carries no page: empty, an HTML stub, or nothing but markup. */
+export function isShellPage(body: string): boolean {
+  if (!body) return true
+  if (/^\s*(<!doctype html|<html)/i.test(body) && body.length < MIN_PAGE_BYTES) return true
+  return stripTags(body).length === 0
+}
+
+/** The body, or a BlockedError naming the shop and the size of what came back. */
+export function blockIfShell(shop: string, body: string): string {
+  if (isShellPage(body)) throw new BlockedError(shop, `answered an empty page (${body.length} bytes, no text)`)
+  return body
+}
+
+/** Turn a 403, a Cloudflare challenge or an empty page into a BlockedError (for any fetched page, text or not). */
 export async function blockAware<T>(shop: string, page: Promise<T>): Promise<T> {
   let out: T
   try { out = await page } catch (e) {
     if (e instanceof HttpError && e.status === 403) throw new BlockedError(shop)
     throw e
   }
-  if (typeof out === 'string' && isCloudflareChallenge(out)) throw new BlockedError(shop, 'showed a Cloudflare check')
+  if (typeof out === 'string') {
+    if (isCloudflareChallenge(out)) throw new BlockedError(shop, 'showed a Cloudflare check')
+    blockIfShell(shop, out)
+  }
   return out
 }
 
@@ -83,7 +111,7 @@ export async function fetchOnce(url: string, o: RequestOptions = {}): Promise<st
 }
 
 /**
- * GET with retries. Bot-check pages and network errors are retried; HTTP 4xx
+ * GET with retries. Bot-check pages, empty pages and network errors are retried; HTTP 4xx
  * answers (403 block, 404, 429 rate limit) are not — asking again only makes
  * a rate limit worse.
  */
@@ -93,8 +121,10 @@ export async function fetchText(url: string, attempts = 1): Promise<string> {
     if (i) await sleep(800 * i + Math.random() * 600)
     try {
       const html = await fetchOnce(url)
-      if (!isBotChallenge(html)) return html
-      last = new Error(`${new URL(url).host} showed a bot check`)
+      if (isBotChallenge(html)) last = new Error(`${new URL(url).host} showed a bot check`)
+      // Not "no results": the shop sent a body with no page in it, and calling that an
+      // empty result is how a block becomes a price with nothing behind it.
+      else return blockIfShell(new URL(url).host, html)
     } catch (e) {
       last = e
       if (e instanceof HttpError && e.status >= 400 && e.status < 500) break
