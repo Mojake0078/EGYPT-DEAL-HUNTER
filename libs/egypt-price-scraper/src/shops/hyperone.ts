@@ -23,9 +23,16 @@ export interface HyperoneProduct {
 }
 
 /**
- * One product's real price and stock, straight from HyperOne's GraphQL. Its product
- * pages render the price client-side, so this is how a HyperOne price is confirmed:
- * the shop's own answer for that SKU, not a number scraped off a page.
+ * One product's price and stock, straight from HyperOne's GraphQL. Its product pages
+ * render the price client-side, so a plain fetch of a page has no price in it and this is
+ * the shop's own answer for that SKU.
+ *
+ * It is not the page, and the difference is measured. On 7 Dec 2026 the price matched the
+ * rendered page on all six products compared, and on an earlier product it did not (Ariel
+ * 8kg: 449.95 here, 666.95 on the page). Stock is not evidence at all: the API said
+ * IN_STOCK for a product whose page said Sold Out. So a row built from this alone is `API ONLY`; where the page can be
+ * read, `src/shops/hyperone-page.ts` reads it and `hyperoneRow` decides between VERIFIED,
+ * UNAVAILABLE and API ONLY.
  */
 export async function hyperoneProductByUrlKey(urlKey: string, io: ShopIo): Promise<HyperoneProduct | null> {
   const query = `{products(filter:{url_key:{eq:"${urlKey.replace(/["\\]/g, '')}"}}){items{name sku stock_status price_range{minimum_price{final_price{value}}}}}}`

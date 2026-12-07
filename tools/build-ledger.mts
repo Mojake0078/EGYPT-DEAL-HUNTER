@@ -77,13 +77,15 @@ const out = rows.map((r) => {
   const apiOnly = r.verified === 'api'
   const status = !r.confirmed
     ? 'NOT VERIFIED'
-    : apiOnly
-      ? 'API ONLY'
-      : conflict
-        ? 'CONFLICTING SOURCES'
-        : id.confident
-          ? 'VERIFIED'
-          : 'PARTIALLY VERIFIED'
+    : (r as { unavailable?: boolean }).unavailable
+      ? 'UNAVAILABLE'
+      : apiOnly
+        ? 'API ONLY'
+        : conflict
+          ? 'CONFLICTING SOURCES'
+          : id.confident
+            ? 'VERIFIED'
+            : 'PARTIALLY VERIFIED'
   return {
     product: r.productTitle,
     url: r.url,
@@ -200,9 +202,10 @@ out.forEach((r, i) => {
 const order = {
   VERIFIED: 0,
   'PARTIALLY VERIFIED': 1,
-  'CONFLICTING SOURCES': 2,
-  'API ONLY': 3,
-  'NOT VERIFIED': 4,
+  UNAVAILABLE: 2,
+  'CONFLICTING SOURCES': 3,
+  'API ONLY': 4,
+  'NOT VERIFIED': 5,
 } as Record<string, number>
 out.sort(
   (a, b) =>
@@ -223,7 +226,8 @@ for (const r of out) {
   if (!r.productKey || r.status === 'NOT VERIFIED') continue
   // A product nobody can buy, a pack of six and one seller's asking price are not
   // comparisons: each is excluded by the kind classifyOffer gave it.
-  if (r.outlier) continue
+  // A confirmed price for something the page says is not for sale is not a comparison.
+  if (r.status === 'UNAVAILABLE' || r.outlier) continue
   const id = productIdentity(r.product)
   const home = clusters.find((c) => c.ids.some((other) => sameProduct(id, other)))
   if (home) {
@@ -244,6 +248,7 @@ console.log(
     offerEnded: `${offerEnded} rows show an offer that had already ended when read`,
     byStatus,
     apiOnly: out.filter((r) => r.status === 'API ONLY').length,
+    unavailable: out.filter((r) => r.status === 'UNAVAILABLE').length,
     productGroups: clusters.length,
     comparableGroups: comparisons.length,
   }),

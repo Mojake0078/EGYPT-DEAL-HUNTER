@@ -85,6 +85,23 @@ A row that was not read off a product page does not enter the ledger: `no page r
 counted in its own column, because where it disagrees with the page that disagreement is
 the useful part.
 
+**`UNAVAILABLE` is a fourth thing: a price that is confirmed and cannot be bought.** The
+page stated the price for the product and the same page says it is not for sale. Calling
+that `API ONLY` would be wrong in one direction (the price was checked on a rendered
+page) and counting it in a comparison would be wrong in the other (nobody can buy it at
+that number). Measured on HyperOne, 7 Dec 2026: of six products whose price came from the
+shop's GraphQL, five matched the rendered page and were on sale, and one - Domty Plus
+Istanbolly 500g, 49.95 - matched the page's price and was `Sold Out` while the API said
+`IN_STOCK`. The stock field is the part that lies; the price is usually right and not
+guaranteed. On the same shop earlier, Ariel 8kg was wrong in both (API 449.95 IN_STOCK,
+page 666.95 Sold Out).
+
+Reading a HyperOne page has two traps, both in `src/shops/hyperone-page.ts`: the price
+element is empty until the page paints, so an early read returns only the struck-through
+was price (57.5 for a product that sells for 49.95), and the was price is always beside
+the live one. A price counts only from the page's price element, not struck through, with
+no second live price on the page.
+
 | Carrefour | `carrefour` | Pricena only (Pricena dropped it in Oct 2026, so usually nothing) | n/a |
 | Sigma Computer | `sigma` | Pricena only (search API behind Cloudflare Turnstile) | n/a |
 | Dubai Phone | `dubaiphone` | Pricena only (needs a real browser; not supported) | n/a |
