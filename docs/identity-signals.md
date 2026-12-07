@@ -87,12 +87,25 @@ uses it - but nothing in the builder refuses a row for having no URL, it only fi
 out silently. A price with no page should be a visible rejected row with a reason, not an
 absence.
 
-Not fixed tonight. It is the first thing to fix in the ledger builder.
+**Fixed on `feat/unit-price`, commit `699b886` (PR #3):** `partitionRows()` now returns the
+accepted rows and a rejected list with a reason (`no shop`, `no url`, `no title`), the
+builder writes `data/rejected.jsonl` and prints the rejections, so this row appears as
+`{"reason":"no url","shop":"metro","price":199.95,"query":"Persil powder 2.5kg"}` instead
+of vanishing. Two deliberate breaks proved the test catches it: with the URL check removed
+it fails `expected 'no url', actual 'no title'`; with the rejection removed it fails
+`accepted 2, expected 1` and an empty rejected list.
 
 ## Are the prices themselves reproducible?
 
 Ten rows of the committed ledger, every eighth row, each URL opened again at 04:01 EET and
 its price read the same way the ledger read it.
+
+**How the ten were chosen, honestly:** a fixed stride through `data/ledger.jsonl`, rows 3,
+11, 19, 27, 35, 43, 51, 59, 67 and 75 - not random, and drawn from the committed file,
+which by construction contains only rows that have a URL. So this check could never have
+found the Metro row: it confirms that prices reproduce, and it says nothing about whether
+rows without a page get in. Those are two different questions and the sample only answers
+the first.
 
 **Ten of ten returned exactly the ledger price.** No row had moved and no page had lost its
 price block, across Amazon (buy box), Noon, Spinneys, Metro and Raya (JSON-LD).
