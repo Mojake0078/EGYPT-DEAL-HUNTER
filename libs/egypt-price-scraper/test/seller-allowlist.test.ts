@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
   REVIEWED_MARKETPLACE_SELLERS,
+  SELLER_LINE_BY_SHOP,
   SHOP_TRADING_NAMES,
+  sellerNameKey,
   type LedgerRow,
 } from '../src/comparison.js'
 
@@ -22,7 +24,7 @@ test('every seller string in the ledger has been classified on purpose', () => {
     .trim()
     .split('\n')
     .map((l) => JSON.parse(l) as LedgerRow)
-  const key = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const key = sellerNameKey
   const unclassified = [
     ...new Set(
       rows
@@ -40,6 +42,16 @@ test('every seller string in the ledger has been classified on purpose', () => {
     [],
     `unclassified seller strings (add each to a shop's trading names with evidence, or to REVIEWED_MARKETPLACE_SELLERS): ${unclassified.join(', ')}`,
   )
+})
+
+test('every shop page-shape record says where it was read and when', () => {
+  // The record that decides whether a null seller is the shop or a gap is only worth having if
+  // each entry is a read, not a belief. An entry without a page and a time fails here.
+  for (const [shop, rec] of Object.entries(SELLER_LINE_BY_SHOP)) {
+    assert.ok(rec.sellerLine === 'present' || rec.sellerLine === 'none', `${shop}: no shape`)
+    assert.ok(rec.evidence.length > 20, `${shop}: evidence is too short to be a record`)
+    assert.match(rec.evidence, /\d{2}\/\d{2}|\d{4}-\d{2}-\d{2}|\d{2}:\d{2}/, `${shop}: evidence has no read time`)
+  }
 })
 
 test('a name that contains the shop is not the shop', () => {

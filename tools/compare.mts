@@ -9,7 +9,11 @@
  *   npx tsx tools/compare.mts path/to/ledger.jsonl
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { buildComparisons, isOwnStock, type LedgerRow } from '../libs/egypt-price-scraper/src/comparison.js'
+import {
+  buildComparisons,
+  type LedgerRow,
+  type SellerOwnership,
+} from '../libs/egypt-price-scraper/src/comparison.js'
 
 const SRC = process.argv[2] ?? 'data/ledger.jsonl'
 const OUT = process.argv[3] ?? 'data/comparisons.jsonl'
@@ -204,7 +208,7 @@ const readWindow = (
 const outOfLine = (c: { differencePct: number; priciest: { shop: string } }) =>
   c.differencePct >= 30 ? `${name(c.priciest.shop)} (+${c.differencePct}%)` : 'الفرق عادي'
 
-/** A price with the seller and whose stock it is: the shop's own, or somebody selling there. */
+/** A price with the seller and whose stock it is: the shop's own, somebody selling there, or nobody read it. */
 const stockAr = (stock: string | null | undefined) => {
   if (!stock) return 'المخزون مش مقروء'
   if (/out_?of_?stock|sold ?out|unavailable/i.test(stock)) return 'خلص'
@@ -215,19 +219,30 @@ const offerSide = (p: {
   shop: string
   price: number
   seller: string | null
+  sellerOwner: SellerOwnership
   fromApi: boolean
   stock?: string | null
 }) => {
   const base = `${name(p.shop)} ${money(p.price)}${p.fromApi ? '\u2020' : ''}`
-  const who = !p.seller || isOwnStock(p.shop, p.seller) ? 'المحل نفسه' : `بائع على السوق: ${p.seller}`
+  // Three owners, three sentences. "The shop itself" is a claim about who is selling, and it is
+  // only printed when the seller was read as the shop or the shop's pages carry no seller line.
+  // A price whose seller nobody read says so, because the reader would otherwise fill in the
+  // shop's name himself, which is the mistake this whole column exists to prevent.
+  const who =
+    p.sellerOwner === 'shop'
+      ? 'المحل نفسه'
+      : p.sellerOwner === 'marketplace'
+        ? `بائع على السوق: ${p.seller}`
+        : 'البائع مش مقروء'
   return `${base} (${who} · ${stockAr(p.stock)})`
 }
 
 // Counted over the offers the table below actually prints, not over every offer that survived the
 // filters: a ratio at the top that the table contradicts is worse than no ratio at all.
 const allOffers = offers.flatMap((c) => [c.cheapest, c.priciest])
-const ownCount = allOffers.filter((p) => isOwnStock(p.shop, p.seller)).length
-const marketCount = allOffers.length - ownCount
+const ownCount = allOffers.filter((p) => p.sellerOwner === 'shop').length
+const marketCount = allOffers.filter((p) => p.sellerOwner === 'marketplace').length
+const unreadCount = allOffers.length - ownCount - marketCount
 
 /** The note, in the language of the page it sits in. Unknown notes are kept and flagged. */
 const noteAr = (note: string | null): string => {
@@ -261,7 +276,9 @@ const electronicsLines = [
   '# مقارنة الإلكترونيات',
   '',
   '**اللي لقيته الأول:** في إلكترونيات مصر، أغلب اللي معروض على مواقع المحلات الكبيرة بيبقى من بائع تالت مش من المحل نفسه. اللي تحت هو اللي معروض فعلًا: المنتج، مين بيبيعه، وبكام، وكل سعر مقروء من صفحة العرض نفسه ومعاه وقت قراءته.',
-  `من ${allOffers.length} عرض في الجدول، ${ownCount} من المحل نفسه و${marketCount} من بائع على السوق.`,
+  `من ${allOffers.length} عرض في الجدول، ${ownCount} من المحل نفسه و${marketCount} من بائع على السوق${
+    unreadCount ? `، و${unreadCount} البائع فيهم مش مقروء` : ''
+  }.`,
   '',
   '**الفرق ده بيفرق في إيه:** البائع اللي على السوق مش المحل. الضمان والاسترجاع وخدمة ما بعد البيع بيتبعوا البائع، مش الاسم اللي على الموقع. لما تشوف فرق كبير، شوف مين اللي بيبيع قبل ما تفرح بالفرق.',
   '',
@@ -285,6 +302,8 @@ const electronicsLines = [
   // Said from the numbers, not from a memory of what the numbers were an hour ago: the share of
   // marketplace offers moved when three B.TECH rows turned out to be B.TECH's own after all.
   `**الرقم اللي يستاهل يتقال تاني:** من ${allOffers.length} عرض، ${ownCount} من المحل نفسه و${marketCount} من بائع على السوق${
+    unreadCount ? ` و${unreadCount} البائع فيهم مش مقروء` : ''
+  }${
     marketCount > ownCount
       ? '، يعني أكتر من نص اللي شكله كتالوج محل كبير طلع مخزون ناس تانية'
       : '، وده اللي اتقرأ لحد دلوقتي'

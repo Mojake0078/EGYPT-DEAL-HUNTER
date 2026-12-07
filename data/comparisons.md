@@ -24,7 +24,7 @@
 | Ariel Automatic Laundry Powder Detergent with Touch of Downy - 8 Kg | Carrefour 479.99 (بائع: Carrefour) | Metro 489.95 | 9.96 (2.1%) | 07/12 05:40 |
 | Nivea Roll On Men Fresh Active 50Ml | Metro 88.95 | Carrefour 92.50 (بائع: Carrefour) | 3.55 (4%) | 07/12 05:40 |
 | Juhayna Full Cream Milk - 1L | HyperOne 50.95 | Carrefour 53.50 (بائع: Carrefour) | 2.55 (5%) | 07/12 05:35 |
-| Logitech G102 Lightsync Wired RGB Gaming Mouse 8000Dpi | Kimostore 749.00 | Elbadr 750.00 | 1.00 (0.1%) | 07/12 04:32 |
+| Logitech G102 Lightsync Wired RGB Gaming Mouse 8000Dpi | Kimostore 749.00 | Elbadr 750.00 (بائع: البدر جروب - ELBADR GROUP STORES) | 1.00 (0.1%) | 07/12 04:32 |
 | Crystal Sunflower Oil - 1L | HyperOne 123.50 | Carrefour 123.50 (بائع: Carrefour) | 0.00 (0%) | 07/12 05:39 |
 
 † السعر ده من API المحل نفسه، مش من صفحة المنتج. المحل هو اللي بيقوله ونفس العلبة، بس الطريقة أضعف من قراءة الصفحة، ومسجّلة كده في الليدجر.

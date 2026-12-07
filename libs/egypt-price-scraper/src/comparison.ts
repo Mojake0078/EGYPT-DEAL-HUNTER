@@ -74,6 +74,11 @@ export interface Side {
   /** Three-state view of each optional field, so a consumer cannot read "unread" as "silent". */
   fields: { stock: FieldState; seller: FieldState; struckPrice: FieldState; delivery: FieldState }
   /**
+   * Who sells it: the shop, a seller on the shop's site, or nobody read it. The seller string
+   * alone cannot say, because a null is both "no seller named" and "nobody looked".
+   */
+  sellerOwner: SellerOwnership
+  /**
    * Who sells it there, when the shop hosts other sellers. A price from a marketplace
    * without this reads as the shop's own price, and the reader fills in the shop's name
    * himself and is wrong: the 12.6% "saving" on a Samsung 43 was HyperOne against a
@@ -107,8 +112,8 @@ export interface Comparison {
    * they were: only one of them is what a "cheapest shop" column claims.
    */
   kind: 'shop vs shop' | 'shop vs marketplace seller'
-  /** Every shop's price for this product, cheapest first, each with its seller. */
-  prices: { shop: string; price: number; seller: string | null; fromApi: boolean }[]
+  /** Every shop's price for this product, cheapest first, each with its seller and its owner. */
+  prices: { shop: string; price: number; seller: string | null; sellerOwner: SellerOwnership; fromApi: boolean }[]
   /** The model codes the shops write for it, when they do not write the same one. */
   modelCodes: string[]
   /**
@@ -143,25 +148,68 @@ export interface Excluded {
 }
 
 /**
- * Shops that host other people's stock. Everywhere else the shop is the seller, so a
- * price on the page is the shop's own; here it is only the shop's own when the page says
- * the shop is the seller, and a marketplace seller's asking price is not the shop's price.
+ * What a shop's own product pages do about the seller, one entry per shop there is evidence for
+ * and nothing else.
+ *
+ * This answers the question a null seller string cannot: on a shop whose pages publish a seller
+ * line, a row with no seller string is a seller nobody read; on a shop whose pages carry no seller
+ * line at all, the same null is the shop selling its own stock. Both are honest and they print
+ * differently. A shop with no entry here is unread: nothing is known about its pages, and an
+ * unknown shop's silence is not evidence that it sells its own stock.
+ *
+ * Every entry says where that was read and when. The guard in test/seller-allowlist.test.ts fails
+ * an entry without evidence, so this record cannot grow by guesswork.
  */
-/**
- * Shops whose product pages publish a seller line. On these, a row with no seller string is not
- * "the shop's own stock": it is a seller we did not read. The distinction is the whole point, so
- * the two states get two different reasons in the output.
- */
-export const SELLER_LINE_SHOPS = new Set(['noon', 'amazon', 'raya', 'carrefour', 'btech', 'homzmart'])
+export interface SellerLineRecord {
+  /** present: the page names a seller. none: the page carries no seller line, so the shop is the seller. */
+  sellerLine: 'present' | 'none'
+  /** Where and when that was read, with the page's own words where it has any. */
+  evidence: string
+}
 
-const MARKETPLACE = new Set([
-  'noon',
-  'amazon',
-  // Raya hosts other sellers on its own pages: every product page carries a "Sold By" line, the
-  // same model carries several offers, and a Philips iron there was Jumpo Electronics, not Raya.
-  // Its own stock trades as "Raya Shop" and "Raya Distribution".
-  'raya',
-])
+export const SELLER_LINE_BY_SHOP: Record<string, SellerLineRecord> = {
+  // "Sold by" in the buy box beside the price. The first "Sold by" on some pages belongs to a
+  // "prices from other sellers" widget, so the reader takes the one next to the price.
+  btech: {
+    sellerLine: 'present',
+    evidence: 'buy box carries "Sold by" (read 07/12 06:04, again 20:48 on /en/p/27e816f5-3f74-4b9e-8b45-4ec64ece91ea)',
+  },
+  // "Sold By" plus a link to /en/seller/…; its own stock trades as "Raya Shop".
+  raya: {
+    sellerLine: 'present',
+    evidence: 'product page carries "Sold By" and a seller link (read 07/12 06:05, again 20:48 on the Anker A110E)',
+  },
+  // "Sold & Delivered by : Radio Talaat" on the A56 at 28,139.
+  carrefour: {
+    sellerLine: 'present',
+    evidence: 'A56 page says "Sold & Delivered by : Radio Talaat" (read 07/12 06:02)',
+  },
+  noon: { sellerLine: 'present', evidence: 'product page names the seller, e.g. "Super M" (read 07/12 04:50–05:10)' },
+  amazon: {
+    sellerLine: 'present',
+    evidence: 'buy box names the seller; not re-read 07/12 20:48 (503 from this IP), its 16 rows are blind spots',
+  },
+  homzmart: { sellerLine: 'present', evidence: 'page data carries seller_id and seller_name (read 07/12 20:48)' },
+  // The shop's own structured data names its seller as "البدر جروب - ELBADR GROUP STORES", which is
+  // the shop itself, so a row that reads that string is the shop's own stock.
+  elbadr: {
+    sellerLine: 'present',
+    evidence: 'JSON-LD seller = "البدر جروب - ELBADR GROUP STORES" (read 07/12 20:49 on /logitech-g102-lightsync-rgb-6-button-gaming-mouse-1)',
+  },
+  dream2000: { sellerLine: 'none', evidence: 'product page, 1.06 MB read 07/12 20:48: no seller line and no seller field' },
+  kimostore: { sellerLine: 'none', evidence: 'product page, 732 KB read 07/12 20:48: no seller line' },
+  metro: { sellerLine: 'none', evidence: 'product page, 67 KB read 07/12 20:48: no seller line' },
+  spinneys: { sellerLine: 'none', evidence: 'product page, 238 KB read 07/12 20:48: no seller line' },
+  hyperone: { sellerLine: 'none', evidence: 'electronics product page, 210 KB read 07/12 20:48: no seller line' },
+  seoudi: { sellerLine: 'none', evidence: 'product page, 978 KB read 07/12 20:48: no seller line' },
+  // A supermarket with no third party on its pages, read in the browser because the site is a
+  // React app that renders its product page client-side: 155.75 EGP, add to cart, related
+  // products, and no seller line in the page text.
+  kheirzaman: {
+    sellerLine: 'none',
+    evidence: 'product page rendered in a browser, read 07/12 20:51 (1,421 chars): price and add to cart, no seller line',
+  },
+}
 
 /**
  * A shop's own trading names, one entry per name there is evidence for, and nothing else.
@@ -186,7 +234,8 @@ export const SHOP_TRADING_NAMES: Record<string, string[]> = {
   btech: ['b.tech', 'btech'],
   dream2000: ['dream 2000', 'dream2000'],
   kimostore: ['kimo store', 'kimostore'],
-  elbadr: ['elbadr', 'el badr', 'el badr group'],
+  // The store's own structured data names it in Arabic and in Latin; both are the shop.
+  elbadr: ['elbadr', 'el badr', 'el badr group', 'البدر جروب - elbadr group stores', 'elbadr group stores'],
   carrefour: ['carrefour'],
 }
 
@@ -234,16 +283,52 @@ export function fieldState(value: unknown, wasRead: boolean | undefined): FieldS
   return value == null ? 'silent' : 'read'
 }
 
-const sellerKey = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '')
+/**
+ * A seller name reduced to its letters and digits, for an exact comparison of two names.
+ * Letters, not just a-z: a name written in Arabic keeps its letters. Stripping them used to
+ * reduce every Arabic seller name to the empty string, and two different shops' names would
+ * then match each other.
+ */
+export const sellerNameKey = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /**
- * Is this price the shop's own stock? A seller string on the shop's allowlist is the shop; a page
- * that publishes no seller line at all is a single-seller shop and the price is its own; anything
- * else is somebody selling on the shop's site.
+ * Who is selling this price. Three answers because there are three facts: the shop itself,
+ * somebody selling on the shop's site, and nobody read it. The third is not a smaller version
+ * of the first, and the whole point of the null rule is that it cannot be printed as one.
+ */
+export type SellerOwnership = 'shop' | 'marketplace' | 'unread'
+
+export function sellerOwnership(row: {
+  shop: string
+  seller?: string | null
+  sellerRead?: boolean
+}): SellerOwnership {
+  if (row.seller != null && row.seller !== '')
+    return sellerIsShop(row.seller, row.shop) ? 'shop' : 'marketplace'
+  // No seller string on the row. Whether that is the shop depends on what this shop's pages do,
+  // not on whether the row happens to carry a flag: a shop whose pages carry no seller line has
+  // no other seller to name, so its silence is the shop. A shop we have never read is unread.
+  const shape = SELLER_LINE_BY_SHOP[row.shop]
+  if (!shape) return 'unread'
+  return shape.sellerLine === 'none' ? 'shop' : 'unread'
+}
+
+/**
+ * Is this price the shop's own stock? Only when the seller is the shop, or the shop's pages carry
+ * no seller line at all. A price whose seller nobody read is not the shop's own: it is unknown.
  */
 export function isOwnStock(shop: string, seller: string | null | undefined): boolean {
-  if (seller) return sellerIsShop(seller, shop)
-  return !SELLER_LINE_SHOPS.has(shop)
+  return sellerOwnership({ shop, seller }) === 'shop'
+}
+
+/**
+ * The seller field's own state, from the same source the owner comes from: one rule, two views.
+ * 'silent' here means the page carries no seller line, which is a fact about the shop's pages and
+ * not a hole in the read.
+ */
+export function sellerFieldState(row: { shop: string; seller?: string | null; sellerRead?: boolean }): FieldState {
+  if (sellerOwnership(row) === 'unread') return 'unread'
+  return row.seller == null || row.seller === '' ? 'silent' : 'read'
 }
 
 /**
@@ -254,7 +339,7 @@ export function isOwnStock(shop: string, seller: string | null | undefined): boo
 function sellerIsShop(seller: string, shop: string): boolean {
   const names = SHOP_TRADING_NAMES[shop]
   if (!names) return false
-  return names.some((n) => sellerKey(n) === sellerKey(seller))
+  return names.some((n) => sellerNameKey(n) === sellerNameKey(seller))
 }
 
 /** Tokens the model reader picks up that are a display or marketing spec, not a model. */
@@ -288,14 +373,20 @@ function whyNot(row: LedgerRow, options: CompareOptions = {}): Excluded | null {
   // A price on a marketplace page belongs to whoever sells it there. With the seller read
   // and carried beside the number it is an honest row; without it the row is the shop's
   // price only in the reader's head, and that is where the wrong comparison comes from.
-  // A shop whose pages publish a seller line, with no seller on the row, is a GAP, not a pass:
-  // "no seller string" and "I did not look" used to be the same null, and the code picked the
-  // reading that let the row through. They print differently now.
-  if (!row.seller && SELLER_LINE_SHOPS.has(row.shop)) {
-    return { ...base, reason: 'seller unread', detail: 'the page carries a seller line and this listing\'s seller was not read' }
-  }
-  if (!row.seller && MARKETPLACE.has(row.shop)) {
-    return { ...base, reason: 'seller unknown', detail: 'the shop hosts other sellers and this listing\'s seller was not read' }
+  // Who sells it, read from the row's own seller and the shop's page shape rather than from a
+  // guess. A shop whose pages name a seller, with no seller on the row, is a GAP; so is a shop
+  // nobody has read at all. "No seller string" and "I did not look" used to be the same null and
+  // the code picked the reading that let the row through. They are two reasons now.
+  const owner = sellerOwnership(row)
+  if (owner === 'unread') {
+    const shape = SELLER_LINE_BY_SHOP[row.shop]
+    return shape
+      ? { ...base, reason: 'seller unread', detail: 'this shop\'s pages name a seller and this listing\'s seller was not read' }
+      : {
+          ...base,
+          reason: 'seller unknown',
+          detail: 'nothing is known about this shop\'s pages for a seller line, so the owner of this price is unknown',
+        }
   }
   // A marketplace seller's asking price is not the shop's price, whatever its size: a 5x listing
   // and a 1.1x listing are the same fact about who is selling, and the shopper would be buying
@@ -306,7 +397,7 @@ function whyNot(row: LedgerRow, options: CompareOptions = {}): Excluded | null {
   // A marketplace seller's offer is kept when the caller asks for offers rather than shop prices
   // (the electronics half does): the seller is named on the row, so the reader knows what they
   // are buying and from whom. The grocery table still asks for the shop's own prices only.
-  if (row.seller && !sellerIsShop(row.seller, row.shop) && !options.includeMarketplaceSellers)
+  if (owner === 'marketplace' && !options.includeMarketplaceSellers)
     return { ...base, reason: 'third-party-seller', detail: `sold by ${row.seller}, not by the shop` }
   // The other kinds make the PRODUCT a different thing: a different pack, a bundle with a gift,
   // something nobody can buy. Each keeps its own name in the record.
@@ -417,10 +508,11 @@ export function buildComparisons(rows: LedgerRow[], options: CompareOptions = {}
         stock: cheapest.stock ?? null,
         fields: {
           stock: fieldState(cheapest.stock, cheapest.stock != null ? true : (cheapest as { stockRead?: boolean }).stockRead),
-          seller: fieldState(cheapest.seller, cheapest.sellerRead ?? (cheapest.seller != null ? true : undefined)),
+          seller: sellerFieldState(cheapest),
           struckPrice: fieldState(cheapest.struckPrice, cheapest.struckPriceRead),
           delivery: fieldState(cheapest.delivery, cheapest.deliveryRead),
         },
+        sellerOwner: sellerOwnership(cheapest),
         fromApi: cheapest.status === 'API ONLY',
       },
       priciest: {
@@ -432,20 +524,28 @@ export function buildComparisons(rows: LedgerRow[], options: CompareOptions = {}
         stock: priciest.stock ?? null,
         fields: {
           stock: fieldState(priciest.stock, priciest.stock != null ? true : (priciest as { stockRead?: boolean }).stockRead),
-          seller: fieldState(priciest.seller, priciest.sellerRead ?? (priciest.seller != null ? true : undefined)),
+          seller: sellerFieldState(priciest),
           struckPrice: fieldState(priciest.struckPrice, priciest.struckPriceRead),
           delivery: fieldState(priciest.delivery, priciest.deliveryRead),
         },
+        sellerOwner: sellerOwnership(priciest),
         fromApi: priciest.status === 'API ONLY',
       },
       difference,
       differencePct,
       // "noon Grocery" sells on noon and is noon; "Super M" sells on noon and is not.
-      // A seller's name on the row is not by itself a third party.
-      kind: [cheapest, priciest].some((r) => r.seller != null && !sellerIsShop(r.seller, r.shop))
+      // A seller's name on the row is not by itself a third party, and an unread seller is
+      // neither: it is a row that cannot say who is selling, which is why it is not here.
+      kind: [cheapest, priciest].some((r) => sellerOwnership(r) === 'marketplace')
         ? 'shop vs marketplace seller'
         : 'shop vs shop',
-      prices: list.map((r) => ({ shop: r.shop, price: r.price, seller: r.seller ?? null, fromApi: r.status === 'API ONLY' })),
+      prices: list.map((r) => ({
+        shop: r.shop,
+        price: r.price,
+        seller: r.seller ?? null,
+        sellerOwner: sellerOwnership(r),
+        fromApi: r.status === 'API ONLY',
+      })),
       modelCodes,
       note: notes.length ? notes.join('; ') : null,
     })

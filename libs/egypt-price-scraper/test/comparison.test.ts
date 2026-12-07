@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildComparisons, fieldState, type LedgerRow } from '../src/comparison.js'
+import { buildComparisons, fieldState, isOwnStock, sellerNameKey, sellerOwnership, type LedgerRow } from '../src/comparison.js'
 
 const row = (o: Partial<LedgerRow>): LedgerRow => ({
   product: 'Samsung LED TV - 43 Inch - Crystal UHD - 43U8000H',
@@ -370,4 +370,56 @@ test('comparison: an unread field is never the same value as a field the page le
   assert.equal(fieldState(null, false), 'unread')
   assert.equal(fieldState(null, undefined), 'unread')
   assert.notEqual(fieldState(null, undefined), fieldState(null, true))
+})
+
+test('comparison: who is selling has three answers, and unread is not the shop', () => {
+  // The defect this closes: a row with no seller string printed as "the shop itself" on shops
+  // nobody had read for a seller line. A null is only the shop when the shop's pages carry no
+  // seller line at all, and that is a fact with a page and a date behind it.
+  assert.equal(sellerOwnership({ shop: 'hyperone', seller: null }), 'shop') // its pages carry no seller line, read 07/12 20:48
+  assert.equal(sellerOwnership({ shop: 'btech', seller: null }), 'unread') // its buy box names a seller; nobody read it
+  assert.equal(sellerOwnership({ shop: 'a-shop-nobody-read', seller: null }), 'unread')
+  assert.equal(sellerOwnership({ shop: 'noon', seller: 'Super M' }), 'marketplace')
+  assert.equal(sellerOwnership({ shop: 'noon', seller: 'noon Grocery' }), 'shop')
+  assert.equal(sellerOwnership({ shop: 'btech', seller: 'B.TECH', sellerRead: true }), 'shop')
+})
+
+test('comparison: a null seller on a shop nobody has read is a gap, not a shop comparison', () => {
+  // Before the page-shape record, this row passed as the shop's own price: the sets of shops that
+  // publish a seller line were a guess about the shops we already knew, and a shop outside them
+  // got the convenient reading for free.
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'hyperone', price: 100 }),
+    row({ shop: 'a-shop-nobody-read', price: 120 }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'seller unknown' && e.shop === 'a-shop-nobody-read'), true)
+})
+
+test('comparison: a shop whose pages name a seller, with no seller read, is a gap', () => {
+  const { comparisons, excluded } = buildComparisons([
+    row({ shop: 'hyperone', price: 100 }),
+    row({ shop: 'btech', price: 120, seller: null }),
+  ])
+  assert.equal(comparisons.length, 0)
+  assert.equal(excluded.some((e) => e.reason === 'seller unread' && e.shop === 'btech'), true)
+})
+
+test('comparison: a side says who is selling, so no printer has to guess', () => {
+  const { comparisons } = buildComparisons(
+    [row({ shop: 'hyperone', price: 100 }), row({ shop: 'noon', price: 120, seller: 'Super M' })],
+    { includeMarketplaceSellers: true },
+  )
+  assert.equal(comparisons[0].cheapest.sellerOwner, 'shop')
+  assert.equal(comparisons[0].priciest.sellerOwner, 'marketplace')
+  assert.equal(comparisons[0].kind, 'shop vs marketplace seller')
+})
+
+test('a seller name written in Arabic keeps its letters', () => {
+  // Stripping everything outside a-z0-9 reduced two different Arabic shop names to the empty
+  // string, and they then matched each other: a name check that cannot tell two names apart is
+  // not a check. elbadr's own name is Arabic and Latin together.
+  assert.equal(sellerNameKey('البدر جروب - ELBADR GROUP STORES'), 'البدرجروبelbadrgroupstores')
+  assert.notEqual(sellerNameKey('البدر جروب'), sellerNameKey('بدر الدين'))
+  assert.equal(isOwnStock('elbadr', 'البدر جروب - ELBADR GROUP STORES'), true)
 })
