@@ -114,6 +114,31 @@ So the ledger's numbers reproduce from their own URLs; the Metro row is a single
 no URL rather than evidence that the file is unverifiable. A larger sample would be a
 different claim - this is ten rows, and it is a spot check, not an audit.
 
+## Conclusion: each shop presents a different layer of the same product
+
+This is the finding that outlives the two closed routes. The three shops do not merely
+publish the field badly; they publish a different layer of the product, and the field name
+is the same for all three:
+
+| Shop | The layer its data presents | Evidence |
+| --- | --- | --- |
+| HyperOne | a distributor's catalogue (`Mobaco` on every row) | 10 of 10 brand fields |
+| Noon | the retailer's own offer **and** marketplace sellers in the same product page | the same 8 kg Persil is 523.45 from Noon and 2,417.94 from Dataflow Creative, both on noon.com |
+| Homzmart | a marketplace (`Homzmart` as the brand of a Tornado fan) | 1 of 1 brand field |
+| Amazon | no structured product layer at all; only the buy box | 0 of 19 pages carry a Product block |
+
+So "the price at shop X" can mean the retailer's own offer, a third-party seller's asking
+price, or an entry in a distributor's catalogue. Those are not the same kind of number, and
+a comparison that puts them in one column is not like-for-like even when the product is
+identical. It is the same lesson as the unit price and the outlier kinds, one layer down:
+before the numbers can be compared, each row has to say what it is.
+
+What this implies for the product, and what is not built yet: every row should carry the
+layer it came from (retailer offer, marketplace seller, distributor catalogue), and a
+comparison should refuse to rank across layers without saying so. The outlier module
+already detects one case of it - a marketplace seller at three times the shop's own price -
+but it detects it as an anomaly rather than as a property of the row.
+
 ## What this leaves
 
 Identity stays where it is: brand list, model code, size and variant, read from the title.
