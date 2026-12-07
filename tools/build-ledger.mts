@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { productIdentity, sameProduct, type Identity } from '../libs/egypt-price-scraper/src/identity.js'
 import { classifyOffer } from '../libs/egypt-price-scraper/src/outlier.js'
 import {
+  displayUnitPrice,
   familyOf,
   isUnitComparable,
   normaliseSize,
@@ -63,9 +64,14 @@ const out = rows.map((r) => {
       const u = comparable ? unitPrice(r.price, normaliseSize(sizeFromTitle(r.productTitle))) : null
       // unsized means "sold by weight or volume and the shop did not publish a size".
       // A television has no pack size, so it is unitComparable: false, not unsized.
+      // What a person reads: per kilo for a big pack, per 100 g or 100 ml under one.
+      const shown = comparable
+        ? displayUnitPrice(r.price, normaliseSize(sizeFromTitle(r.productTitle)))
+        : null
       return {
         unitComparable: comparable,
         unitPrice: u ? { value: u.value, unit: u.unit, label: u.label } : null,
+        unitPriceDisplay: shown?.label ?? null,
         unsized: u == null && comparable,
       }
     })(),
@@ -223,7 +229,13 @@ const unitFamilies = [...families.entries()]
     ([, rows]) => new Set(rows.map((r) => r.unitPrice?.unit)).size === 1 && rows.some((r) => r.unitPrice),
   )
   .map(([family, rows]) => {
-    const { ranked, unsized } = rankByUnit(rows)
+    // The outlier module runs first. A marketplace seller at three times the price,
+    // or a pack nobody can buy, is removed from the ranking and shown with its
+    // reason: a "cheapest per kilo" list is believed faster than a raw price, so a
+    // wrong entry in it does more damage.
+    const clean = rows.filter((r) => !r.outlier)
+    const excluded = rows.filter((r) => r.outlier)
+    const { ranked, unsized } = rankByUnit(clean)
     const brief = (r: (typeof rows)[number]) => ({
       shop: r.shop,
       price: r.price,
@@ -249,6 +261,14 @@ const unitFamilies = [...families.entries()]
       packTrapPct,
       unitRanked: ranked.map(brief),
       unsized: unsized.map((r) => ({ shop: r.shop, price: r.price, url: r.url })),
+      excluded: excluded.map((r) => ({
+        shop: r.shop,
+        price: r.price,
+        sizeRaw: r.sizeRaw,
+        kind: r.outlier.kind,
+        why: r.outlier.why,
+        url: r.url,
+      })),
     }
   })
   .filter((f) => f.packSizes > 1)
@@ -259,7 +279,9 @@ for (const f of unitFamilies) {
     f.packTrapPct != null && f.cheapestPack && f.cheapestUnit
       ? ` - cheapest pack ${f.cheapestPack.price} (${f.cheapestPack.sizeRaw}, ${f.cheapestPack.shop}) costs ${f.packTrapPct}% more per ${f.unit} than ${f.cheapestUnit.sizeRaw} at ${f.cheapestUnit.shop} (${f.cheapestUnit.unitPrice}/${f.unit})`
       : ' - cheapest pack is also the cheapest per unit'
-  console.log(`  unit: ${f.family} - ${f.unitRanked.length} sized, ${f.unsized.length} unsized${trap}`)
+  console.log(
+    `  unit: ${f.family} - ${f.unitRanked.length} sized, ${f.unsized.length} unsized, ${f.excluded.length} excluded by the outlier check${trap}`,
+  )
 }
 for (const c of comparisons.sort((a, b) => b.shops.size - a.shops.size)) {
   console.log(`  ${c.shops.size} shops  ${c.key}  ${Math.min(...c.prices)} - ${Math.max(...c.prices)}`)

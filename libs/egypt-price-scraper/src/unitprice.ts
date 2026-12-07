@@ -31,16 +31,43 @@ export interface UnitPrice {
   label: string
 }
 
-const UNITS: [RegExp, SizeUnit, number][] = [
-  [/\b(?:kg|kgs|kilo|kilos|kilogram|kilograms)\b/, 'kg', 1],
-  // Egyptian shops write eight kilos of detergent as "8K": no g, no space.
-  [/^k$/, 'kg', 1],
-  [/\b(?:g|gr|gram|grams|جم|جرام)\b/, 'kg', 0.001],
-  [/\b(?:l|lt|ltr|liter|liters|litre|litres|لتر)\b/, 'l', 1],
-  [/\b(?:ml|ملي|مل)\b/, 'l', 0.001],
-  [/\b(?:cl)\b/, 'l', 0.01],
-  [/\b(?:pcs|pieces|piece|count|rolls|roll|tissues|sheets|قطع)\b/, 'piece', 1],
-]
+/**
+ * How each shop spells a unit, mapped to the unit it means and its factor. Egyptian
+ * shops mix English and Arabic in the same title ("٨ كجم", "400Ml", "1 Liter"), and
+ * some drop the g entirely ("8K"), so the alias table is the parser.
+ */
+const ALIASES: Record<string, [SizeUnit, number]> = {
+  kg: ['kg', 1],
+  kilo: ['kg', 1],
+  kilogram: ['kg', 1],
+  كجم: ['kg', 1],
+  كج: ['kg', 1],
+  كيلو: ['kg', 1],
+  k: ['kg', 1],
+  g: ['kg', 0.001],
+  gr: ['kg', 0.001],
+  gram: ['kg', 0.001],
+  جم: ['kg', 0.001],
+  جرام: ['kg', 0.001],
+  l: ['l', 1],
+  lt: ['l', 1],
+  ltr: ['l', 1],
+  liter: ['l', 1],
+  litre: ['l', 1],
+  لتر: ['l', 1],
+  ml: ['l', 0.001],
+  مل: ['l', 0.001],
+  ملي: ['l', 0.001],
+  cl: ['l', 0.01],
+  pcs: ['piece', 1],
+  piece: ['piece', 1],
+  count: ['piece', 1],
+  roll: ['piece', 1],
+  tissue: ['piece', 1],
+  sheet: ['piece', 1],
+  قطعة: ['piece', 1],
+  قطع: ['piece', 1],
+}
 
 /**
  * Categories where a product is sold by weight, volume or count, so a price per
@@ -57,7 +84,7 @@ export function isUnitComparable(category: string | null | undefined): boolean {
 export function normaliseSize(sizeText: string | null | undefined, packCount = 1): NormalisedSize | null {
   if (!sizeText) return null
   const raw = sizeText.trim()
-  const t = raw.toLowerCase()
+  const t = raw.toLowerCase().replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u066b,]/g, '.')
   // "6 x 1L" carries its own pack count, so the size is six litres.
   const multi = /^\s*(\d+)\s*x\s*/.exec(t)
   const body = multi ? t.slice(multi[0].length) : t
@@ -65,13 +92,11 @@ export function normaliseSize(sizeText: string | null | undefined, packCount = 1
   if (!m) return null
   const quantity = Number(m[1].replace(',', '.'))
   if (!Number.isFinite(quantity) || quantity <= 0) return null
-  for (const [re, unit, factor] of UNITS) {
-    if (re.test(m[2])) {
-      const packs = (packCount > 1 ? packCount : 1) * (multi ? Number(multi[1]) : 1)
-      return { quantity: quantity * factor * packs, unit, per: unit, raw }
-    }
-  }
-  return null
+  const alias = ALIASES[m[2]] ?? ALIASES[m[2].replace(/s$/, '')]
+  if (!alias) return null
+  const [unit, factor] = alias
+  const packs = (packCount > 1 ? packCount : 1) * (multi ? Number(multi[1]) : 1)
+  return { quantity: quantity * factor * packs, unit, per: unit, raw }
 }
 
 /** The size a shop title states, as one string: "8kg", "1.5 l", "400 ml", "pack of 6 x 1 l". */
@@ -139,4 +164,29 @@ export function familyOf(title: string): string | null {
   const words = t.split(/\s+/).filter((w) => w.length > 1 && !GENERIC.has(w) && !/^\d/.test(w))
   if (!words.length) return null
   return [...new Set(words)].sort().join(' ')
+}
+
+/**
+ * The unit a person would use for this size.
+ *
+ * A litre is the right unit for a two-litre drink and a wrong one for a 50 ml
+ * roll-on, where it turns 88.95 into 1,779/l: arithmetically true, useless to
+ * read, and the kind of number that makes a comparison look broken. Under a kilo
+ * or a litre, the display unit is 100 g or 100 ml, which is how the shelf talks.
+ */
+export type DisplayUnit = 'kg' | 'l' | '100g' | '100ml' | 'piece'
+
+export function displayUnit(size: NormalisedSize): DisplayUnit {
+  if (size.unit === 'piece') return 'piece'
+  if (size.unit === 'kg') return size.quantity < 1 ? '100g' : 'kg'
+  return size.quantity < 1 ? '100ml' : 'l'
+}
+
+/** The price in the unit a person would use. Null when the size cannot be read. */
+export function displayUnitPrice(price: number, size: NormalisedSize | null): UnitPrice | null {
+  const per = unitPrice(price, size)
+  if (!per || !size) return null
+  const unit = displayUnit(size)
+  const value = unit === '100g' || unit === '100ml' ? Math.round((per.value / 10) * 100) / 100 : per.value
+  return { value, unit: size.per, label: `${value} EGP per ${unit}` }
 }

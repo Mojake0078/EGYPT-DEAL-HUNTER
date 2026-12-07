@@ -30,11 +30,24 @@ const EMPTY: ProductPage = { price: null, currency: null, name: null, stock: nul
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
-/** A finite positive number from a JSON-LD value ("256", 256, "256.00"), or null. */
+/**
+ * Arabic-Indic and Persian digits, and the Arabic decimal separator, as ASCII.
+ * Egyptian shops publish prices as ١٢٣٫٥٠ often enough that stripping non-digits
+ * would read those pages as having no price at all.
+ */
+export function asciiDigits(text: string): string {
+  return text
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\u066b/g, '.')
+    .replace(/\u066c/g, '')
+}
+
+/** A finite positive number from a JSON-LD value ("256", 256, "256.00", "٢٥٦"), or null. */
 function num(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : null
   if (typeof v !== 'string') return null
-  const cleaned = v.replace(/[^\d.]/g, '')
+  const cleaned = asciiDigits(v).replace(/[^\d.]/g, '')
   if (!cleaned) return null
   const n = Number(cleaned)
   return Number.isFinite(n) && n > 0 ? n : null

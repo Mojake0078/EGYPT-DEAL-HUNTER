@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { familyOf, normaliseSize, sizeFromTitle, unitPrice, rankByUnit } from '../src/unitprice.js'
+import { displayUnitPrice, familyOf, normaliseSize, rankByUnit, sizeFromTitle, unitPrice } from '../src/unitprice.js'
 
 test('unit price: the Ariel case, 4.5kg looks cheaper and costs 26% more per kilo', () => {
   const small = unitPrice(339.95, normaliseSize('4.5kg'))
@@ -75,4 +75,21 @@ test('family: pack sizes of one product are one family, variants are not', () =>
   assert.equal(familyOf('Persil Washing Powder for Automatic Washing Machines - 8 kg'), familyOf('Persil Automatic Powder Detergent 8KG Mainstream (28 Washloads)'))
   assert.equal(familyOf('Juhayna Full Cream Milk - 1L (Pack of 6)'), familyOf('Juhayna Full Cream Milk - 1L'))
   assert.notEqual(familyOf('Juhayna Full Cream Milk - 1L'), familyOf('Juhayna Lactose Free Full Cream Milk - 1L'))
+})
+
+test('unit price: Arabic numerals and Arabic unit words, as Egyptian shops publish them', () => {
+  assert.equal(normaliseSize('٨ كجم')?.quantity, 8)
+  assert.equal(normaliseSize('١.٥ لتر')?.quantity, 1.5)
+  assert.equal(unitPrice(479.95, normaliseSize('٨ كجم'))?.value, 59.99)
+})
+
+test('display unit: a 50ml roll-on is priced per 100ml, not per litre', () => {
+  const size = normaliseSize('50ml')
+  assert.equal(unitPrice(88.95, size)?.value, 1779)
+  assert.equal(displayUnitPrice(88.95, size)?.value, 177.9)
+  assert.equal(displayUnitPrice(88.95, size)?.label, '177.9 EGP per 100ml')
+  assert.equal(displayUnitPrice(309.95, normaliseSize('400Ml'))?.value, 77.49)
+  assert.equal(displayUnitPrice(40.99, normaliseSize('1 kg'))?.value, 40.99)
+  assert.equal(displayUnitPrice(30, normaliseSize('50 g'))?.value, 60)
+  assert.equal(displayUnitPrice(479.95, normaliseSize('8 kg'))?.label, '59.99 EGP per kg')
 })

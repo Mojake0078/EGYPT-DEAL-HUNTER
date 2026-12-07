@@ -38,7 +38,8 @@
         "url": "https://www.amazon.eg/dp/B0G6DJLR4K"
       }
     ],
-    "unsized": []
+    "unsized": [],
+    "excluded": []
   },
   {
     "family": "ariel lavender",
@@ -85,17 +86,19 @@
         "unitPrice": 75.54,
         "outlier": null,
         "url": "https://www.metro-markets.com/product/Ariel-Automatic-Powder-Lavender-4.5Kg/40419"
-      },
+      }
+    ],
+    "unsized": [],
+    "excluded": [
       {
         "shop": "hyperone",
         "price": 666.95,
         "sizeRaw": "8K",
-        "unitPrice": 83.37,
-        "outlier": "out-of-stock",
+        "kind": "out-of-stock",
+        "why": "the page says out of stock, so the price cannot be paid",
         "url": "https://www.hyperone.com.eg/en/8-8700216416665"
       }
-    ],
-    "unsized": []
+    ]
   },
   {
     "family": "crystal",
@@ -134,17 +137,19 @@
         "unitPrice": 123.5,
         "outlier": null,
         "url": "https://spinneys-egypt.com/en/product/crystal-sunflower-oil-1l"
-      },
+      }
+    ],
+    "unsized": [],
+    "excluded": [
       {
         "shop": "amazon",
         "price": 201,
         "sizeRaw": "1 Liter",
-        "unitPrice": 201,
-        "outlier": "out-of-stock",
+        "kind": "out-of-stock",
+        "why": "the page says out of stock, so the price cannot be paid",
         "url": "https://www.amazon.eg/dp/B00TB9CIN8"
       }
-    ],
-    "unsized": []
+    ]
   },
   {
     "family": "dew downy valley",
@@ -209,7 +214,8 @@
         "url": "https://www.noon.com/egypt-en/downy-fabric-softener-valley-dew-1l/Z5BC3CE9273E0D5503BF5Z/p/"
       }
     ],
-    "unsized": []
+    "unsized": [],
+    "excluded": []
   },
   {
     "family": "juhayna",
@@ -240,17 +246,19 @@
         "unitPrice": 50.95,
         "outlier": null,
         "url": "https://www.hyperone.com.eg/en/1-6223000350065"
-      },
+      }
+    ],
+    "unsized": [],
+    "excluded": [
       {
         "shop": "noon",
         "price": 535,
         "sizeRaw": "6 x 1L",
-        "unitPrice": 89.17,
-        "outlier": "different-pack",
+        "kind": "different-pack",
+        "why": "one price for 6 units, not for the single item being compared",
         "url": "https://www.noon.com/egypt-en/juhayna-full-cream-milk-1l-pack-of-6/Z58177927D0E600650B03Z/p/"
       }
-    ],
-    "unsized": []
+    ]
   },
   {
     "family": "persil",
@@ -289,16 +297,18 @@
         "unitPrice": 97.5,
         "outlier": null,
         "url": "https://www.amazon.eg/dp/B08WJPYG22"
-      },
+      }
+    ],
+    "unsized": [],
+    "excluded": [
       {
         "shop": "noon",
         "price": 2417.94,
         "sizeRaw": "8 kg",
-        "unitPrice": 302.24,
-        "outlier": "third-party-seller",
+        "kind": "third-party-seller",
+        "why": "sold by Dataflow Creative, not by the shop, at 3.1x the usual price",
         "url": "https://www.noon.com/egypt-en/persil-washing-powder-for-automatic-washing-machines-8-kg/ZDE8A348808CC37492E3EZ/p/"
       }
-    ],
-    "unsized": []
+    ]
   }
 ]

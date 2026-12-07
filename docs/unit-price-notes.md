@@ -74,6 +74,31 @@ cheapest pack is not the cheapest wash:
 Both gaps are within one shop as well as across shops (Amazon sells the 4.5 kg and the
 8 kg Bukhoor), so the gap is the pack size, not a shop being expensive.
 
+## The unit a person reads
+
+A litre is the right unit for a two-litre drink and a wrong one for a 50 ml roll-on,
+where it turns 88.95 into 1,779/l: true arithmetic, useless to read. Under a kilo or a
+litre the display unit is 100 g or 100 ml, which is how the shelf talks.
+
+| Product | Pack | Price | Per litre | Shown |
+| --- | --- | --- | --- | --- |
+| Nivea roll-on | 50 ml | 88.95 | 1,779 | **177.9 per 100ml** |
+| Vaseline lotion | 400 ml | 309.95 | 774.87 | **77.49 per 100ml** |
+| Ariel Lavender | 8 kg | 479.95 | - | **59.99 per kg** |
+| Rice (1 kg pack) | 1 kg | 40.99 | - | **40.99 per kg** |
+
+The ranking value stays per kilo or per litre so that sizes compare across a family;
+`unitPriceDisplay` is the string a person reads.
+
+## The outlier check runs first
+
+Ranking happens only after `outlier.ts` has run, and a flagged row is removed from the
+ranking into a separate `excluded` list with its reason. Noon's Persil 8 kg at 2,417.94
+is sold by Dataflow Creative, a marketplace seller, at 302.24/kg; the shop's own 8 kg is
+523.45 at 65.43/kg. A "cheapest per kilo" list is believed faster than a raw price, so a
+marketplace seller or a sold-out pack inside one would do more damage than in a plain
+price column. Ariel Lavender loses its HyperOne row the same way: sold out at 666.95.
+
 ## Known limits
 
 - **Family grouping is a heuristic and it splits on spelling.** One shop writes
@@ -88,6 +113,10 @@ Both gaps are within one shop as well as across shops (Amazon sells the 4.5 kg a
 - **A unit price does not fix a marketplace seller.** Noon's Persil 8 kg at 2,417.94 is
   the same product at 302.24/kg; the outlier module flags it as a third-party seller,
   and that flag has to be applied before the unit ranking is shown, not after.
+- **Arabic numerals and units.** Shops publish "٨ كجم" and "١٫٥ لتر" as well as "8 kg".
+  Both the price reader and the size parser now convert Arabic-Indic digits, so a page
+  that publishes its price as ١٢٣٫٥٠ is read rather than reported as having no price.
+  Found by comparing against the Python `price-parser` library, which handles them.
 - **The size comes from the title.** If a shop puts the real size in a variant selector
   and the title carries a generic one, we read the title and would be wrong. Nothing in
   the ledger shows this happening, but nothing detects it either.
